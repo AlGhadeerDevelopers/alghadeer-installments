@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — Al Ghadeer Installments</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span data-logo-text class="w-9 h-9 rounded-lg btn-primary flex items-center justify-center font-bold text-sm">AG</span>
+        <div>
+          <div class="font-bold text-sm sm:text-base text-gray-900 leading-tight">Admin Console</div>
+          <div data-store-name class="text-[11px] text-gray-500">Al Ghadeer Installments</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-100">View Store</a>
+        <a href="account.html" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100">Customer View</a>
+        <button id="adminSignOutBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Admin Login Gate -->
+    <section id="adminLoginGate" class="max-w-md mx-auto card p-6 space-y-4">
+      <div class="space-y-1 text-center">
+        <h1 class="text-lg font-bold text-gray-900">Protected Admin Login</h1>
+        <p class="text-xs text-gray-500">Sign in with your Supabase Auth admin account.</p>
+      </div>
+      <form id="adminLoginForm" class="space-y-3">
+        <input id="admEmail" type="email" required placeholder="Admin email" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+        <input id="admPass" type="password" required placeholder="Password" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+        <button type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-medium">Sign In as Admin</button>
+      </form>
+      <p id="admLoginMsg" class="text-xs text-center text-red-600 min-h-[1rem]"></p>
+      <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 text-[11px] text-gray-600 leading-relaxed">
+        First time setup? Create an account on <a href="account.html" class="underline text-accent">account.html</a>, then run this 1 line in Supabase SQL Editor:<br />
+        <code class="block mt-1 bg-white border border-gray-200 rounded px-2 py-1 text-[10px]">update public.profiles set role = 'admin' where email = 'your-email@gmail.com';</code>
+      </div>
+    </section>
+
+    <!-- Main Admin Console -->
+    <section id="adminApp" class="hidden space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="card p-4"><div class="text-xs text-gray-500">Products</div><div id="kpiProds" class="text-xl font-bold mt-1">0</div></div>
+        <div class="card p-4"><div class="text-xs text-gray-500">Pending KYC</div><div id="kpiKyc" class="text-xl font-bold text-amber-700 mt-1">0</div></div>
+        <div class="card p-4"><div class="text-xs text-gray-500">Total Orders</div><div id="kpiOrders" class="text-xl font-bold mt-1">0</div></div>
+        <div class="card p-4"><div class="text-xs text-gray-500">Pending Proofs</div><div id="kpiProofs" class="text-xl font-bold text-blue-700 mt-1">0</div></div>
+        <div class="card p-4"><div class="text-xs text-gray-500">Overdue Installments</div><div id="kpiOverdue" class="text-xl font-bold text-red-700 mt-1">0</div></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs font-medium">
+        <button data-atab="kyc" class="adm-tab px-3.5 py-2 rounded-lg btn-primary whitespace-nowrap">KYC Verification</button>
+        <button data-atab="orders" class="adm-tab px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 whitespace-nowrap">Orders &amp; Ledger</button>
+        <button data-atab="proofs" class="adm-tab px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 whitespace-nowrap">Payment Proofs</button>
+        <button data-atab="products" class="adm-tab px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 whitespace-nowrap">Products</button>
+        <button data-atab="settings" class="adm-tab px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 whitespace-nowrap">Settings &amp; Cities</button>
+      </div>
+
+      <!-- Tab: KYC Queue -->
+      <div id="atab-kyc" class="space-y-4">
+        <div id="kycQueueWrap" class="space-y-3"></div>
+      </div>
+
+      <!-- Tab: Orders & Ledger -->
+      <div id="atab-orders" class="hidden space-y-4">
+        <div id="ordersQueueWrap" class="space-y-4"></div>
+      </div>
+
+      <!-- Tab: Payment Proofs -->
+      <div id="atab-proofs" class="hidden space-y-4">
+        <div id="proofsQueueWrap" class="space-y-3"></div>
+      </div>
+
+      <!-- Tab: Products CRUD -->
+      <div id="atab-products" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-sm font-semibold text-gray-900">Manage Catalog</h2>
+          <button id="addProdBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-medium">+ Add Product</button>
+        </div>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead><tr class="text-left text-gray-500 border-b border-gray-200 bg-gray-50">
+              <th class="p-3">Product</th><th class="p-3">Category</th><th class="p-3">Cash Price</th><th class="p-3">Stock</th><th class="p-3 text-right">Actions</th>
+            </tr></thead>
+            <tbody id="admProdBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Settings & Cities -->
+      <div id="atab-settings" class="hidden space-y-5">
+        <form id="admSettingsForm" class="card p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-gray-900">Store Branding &amp; Payment Settings</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+            <div><label class="block font-medium text-gray-700 mb-1">Store Name</label><input id="sName" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div><label class="block font-medium text-gray-700 mb-1">Logo Letters</label><input id="sLogo" type="text" maxlength="3" class="w-full px-3 py-2 rounded-lg border border-gray-300 uppercase ring-accent" /></div>
+            <div><label class="block font-medium text-gray-700 mb-1">Phone / WhatsApp</label><input id="sPhone" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div><label class="block font-medium text-gray-700 mb-1">Email</label><input id="sEmail" type="email" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div class="sm:col-span-2"><label class="block font-medium text-gray-700 mb-1">Address</label><input id="sAddr" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div class="sm:col-span-2"><label class="block font-medium text-gray-700 mb-1">Payment Instructions (shown to customers on proof upload)</label><input id="sPayInfo" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div><label class="block font-medium text-gray-700 mb-1">Default Min Advance %</label><input id="sAdv" type="number" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div><label class="block font-medium text-gray-700 mb-1">Default Markup %</label><input id="sMk" type="number" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div><label class="block font-medium text-gray-700 mb-1">Tenures (comma separated)</label><input id="sTen" type="text" placeholder="3,6,9,12" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+            <div><label class="block font-medium text-gray-700 mb-1">Accent Color</label><input id="sColor" type="color" class="w-full h-9 rounded border border-gray-300 cursor-pointer" /></div>
+          </div>
+          <div class="flex justify-end"><button type="submit" class="btn-primary px-5 py-2 rounded-lg text-xs font-medium">Save Settings</button></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Product Modal -->
+  <div id="prodModal" class="hidden fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center overflow-y-auto">
+    <form id="prodForm" class="card w-full max-w-lg p-5 space-y-3.5 my-auto">
+      <div class="flex justify-between items-center"><h3 id="pfTitle" class="font-semibold text-gray-900">Add Product</h3><button id="closePfBtn" type="button" class="text-gray-500"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <input id="pfId" type="hidden" />
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="col-span-2"><label class="block font-medium mb-1">Product Name *</label><input id="pfName" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+        <div><label class="block font-medium mb-1">Category</label><select id="pfCat" class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white ring-accent">
+          <option>Mobiles & Accessories</option><option>Laptops, PCs & Printers</option><option>Home Appliances</option><option>Bikes & Solar</option>
+        </select></div>
+        <div><label class="block font-medium mb-1">Brand</label><input id="pfBrand" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+        <div><label class="block font-medium mb-1">Cash Price (PKR) *</label><input id="pfPrice" type="number" required class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+        <div><label class="block font-medium mb-1">Stock Qty</label><input id="pfStock" type="number" value="5" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+        <div><label class="block font-medium mb-1">Advance %</label><input id="pfAdv" type="number" value="20" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+        <div><label class="block font-medium mb-1">Markup %</label><input id="pfMk" type="number" value="20" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+        <div class="col-span-2"><label class="block font-medium mb-1">Upload Photo (Supabase Storage — Unlimited)</label><input id="pfFile" type="file" accept="image/*" class="w-full text-xs" /></div>
+        <div class="col-span-2"><label class="block font-medium mb-1">Or Image URL</label><input id="pfImg" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent" /></div>
+        <div class="col-span-2"><label class="block font-medium mb-1">Specs / Description</label><textarea id="pfSpecs" rows="2" class="w-full px-3 py-2 rounded-lg border border-gray-300 ring-accent"></textarea></div>
+      </div>
+      <button id="savePfBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-medium">Save Product</button>
+    </form>
+  </div>
+
+  <!-- Document Preview Modal -->
+  <div id="docModal" class="hidden fixed inset-0 z-50 bg-black/70 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-xl max-w-2xl w-full p-4 space-y-3">
+      <div class="flex justify-between items-center"><h3 id="docModalTitle" class="text-sm font-semibold">Private Document</h3><button id="closeDocBtn" type="button" class="text-gray-500"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <img id="docModalImg" src="" alt="Document" class="max-h-[75vh] mx-auto rounded border border-gray-200 object-contain" />
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    (async function () {
+      const { sb, cfg, esc, fmtPkr, fmtDate, toast, compressImage, getSignedDocUrl, loadSettings, applyBranding, getSession, getProfile, statusBadge, isOverdue, cleanWaPhone } = window.AG;
+      let settings = await loadSettings();
+      applyBranding(settings);
+      let uploadedProdUrl = '';
+
+      document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('admLoginMsg');
+        msg.textContent = '';
+        const { error } = await sb.auth.signInWithPassword({
+          email: document.getElementById('admEmail').value.trim(),
+          password: document.getElementById('admPass').value
+        });
+        if (error) { msg.textContent = error.message; return; }
+        await boot();
+      });
+
+      document.getElementById('adminSignOutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+
+      // Tabs
+      function switchTab(t) {
+        ['kyc', 'orders', 'proofs', 'products', 'settings'].forEach((x) => document.getElementById('atab-' + x).classList.toggle('hidden', x !== t));
+        document.querySelectorAll('.adm-tab').forEach((b) => {
+          const on = b.dataset.atab === t;
+          b.className = `adm-tab px-3.5 py-2 rounded-lg whitespace-nowrap ${on ? 'btn-primary' : 'border border-gray-300 bg-white text-gray-700'}`;
+        });
+      }
+      document.querySelectorAll('.adm-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.atab)));
+
+      document.getElementById('closeDocBtn').addEventListener('click', () => document.getElementById('docModal').classList.add('hidden'));
+      async function viewPrivate(bucket, path, label) {
+        if (!path) return toast('No document uploaded.');
+        const url = await getSignedDocUrl(bucket, path, 600);
+        if (!url) return toast('Could not generate signed URL.', 'error');
+        document.getElementById('docModalTitle').textContent = label;
+        document.getElementById('docModalImg').src = url;
+        document.getElementById('docModal').classList.remove('hidden');
+      }
+
+      async function loadAllAdminData() {
+        const [prodRes, kycRes, ordRes, schRes, prfRes] = await Promise.all([
+          sb.from('products').select('*').order('created_at', { ascending: false }),
+          sb.from('kyc_applications').select('*').order('updated_at', { ascending: false }),
+          sb.from('orders').select('*').order('created_at', { ascending: false }),
+          sb.from('installment_schedules').select('*').order('due_date', { ascending: true }),
+          sb.from('payment_proofs').select('*').order('created_at', { ascending: false })
+        ]);
+        const prods = prodRes.data || [];
+        const kycs = kycRes.data || [];
+        const ords = ordRes.data || [];
+        const scheds = schRes.data || [];
+        const proofs = prfRes.data || [];
+
+        document.getElementById('kpiProds').textContent = String(prods.length);
+        document.getElementById('kpiKyc').textContent = String(kycs.filter((k) => k.status === 'pending' || k.status === 'under_review').length);
+        document.getElementById('kpiOrders').textContent = String(ords.length);
+        document.getElementById('kpiProofs').textContent = String(proofs.filter((p) => p.status === 'pending').length);
+        document.getElementById('kpiOverdue').textContent = String(scheds.filter(isOverdue).length);
+
+        // Render KYC Queue
+        const kWrap = document.getElementById('kycQueueWrap');
+        if (!kycs.length) { kWrap.innerHTML = `<div class="card p-8 text-center text-xs text-gray-500">No KYC applications yet.</div>`; }
+        else {
+          kWrap.innerHTML = kycs.map((k) => `
+            <div class="card p-4 space-y-3 text-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div><strong class="text-sm text-gray-900">${esc(k.full_name)}</strong> <span class="text-gray-500">S/O ${esc(k.father_name)}</span> ${statusBadge(k.status)}</div>
+                <div class="text-gray-500">CNIC: <strong class="text-gray-800">${esc(k.cnic_number)}</strong> • ${esc(k.phone)}</div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-gray-600 bg-gray-50 border border-gray-200 rounded-lg p-2.5">
+                <div><strong>Address:</strong> ${esc(k.address)}, ${esc(k.city)}</div>
+                <div><strong>Work:</strong> ${esc(k.occupation)} (${fmtPkr(k.monthly_income)}/mo)</div>
+                <div><strong>Guarantors:</strong> 1) ${esc(k.guarantor1_name)} (${esc(k.guarantor1_phone)}) | 2) ${esc(k.guarantor2_name)} (${esc(k.guarantor2_phone)})</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button data-vdoc="${esc(k.cnic_front_path)}" data-vlabel="CNIC Front - ${esc(k.full_name)}" class="px-2.5 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-50 font-medium">View CNIC Front</button>
+                <button data-vdoc="${esc(k.cnic_back_path)}" data-vlabel="CNIC Back - ${esc(k.full_name)}" class="px-2.5 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-50 font-medium">View CNIC Back</button>
+                <button data-vdoc="${esc(k.selfie_path)}" data-vlabel="Selfie - ${esc(k.full_name)}" class="px-2.5 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-50 font-medium">View Selfie</button>
+                ${k.income_proof_path ? `<button data-vdoc="${esc(k.income_proof_path)}" data-vlabel="Income/Bill - ${esc(k.full_name)}" class="px-2.5 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-50 font-medium">View Bill/Proof</button>` : ''}
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-gray-100">
+                <input id="knote-${esc(k.id)}" type="text" value="${esc(k.admin_notes || '')}" placeholder="Admin note / rejection reason..." class="flex-1 px-3 py-1.5 rounded-lg border border-gray-300 ring-accent" />
+                <button data-kact="under_review" data-kid="${esc(k.id)}" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 font-medium">Review</button>
+                <button data-kact="approved" data-kid="${esc(k.id)}" class="px-3 py-1.5 rounded-lg border border-green-200 bg-green-50 text-green-800 font-semibold">Approve KYC</button>
+                <button data-kact="rejected" data-kid="${esc(k.id)}" class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-800 font-medium">Reject</button>
+              </div>
+            </div>`).join('');
+          kWrap.querySelectorAll('[data-vdoc]').forEach((b) => b.addEventListener('click', () => viewPrivate(cfg.BUCKETS.kyc, b.dataset.vdoc, b.dataset.vlabel)));
+          kWrap.querySelectorAll('[data-kact]').forEach((b) => b.addEventListener('click', async () => {
+            const note = document.getElementById('knote-' + b.dataset.kid).value.trim();
+            const { error } = await sb.from('kyc_applications').update({ status: b.dataset.kact, admin_notes: note, reviewed_at: new Date().toISOString() }).eq('id', b.dataset.kid);
+            if (error) return toast(error.message, 'error');
+            toast('KYC updated to ' + b.dataset.kact, 'success');
+            loadAllAdminData();
+          }));
+        }
+
+        // Render Orders & Schedule Generator
+        const oWrap = document.getElementById('ordersQueueWrap');
+        if (!ords.length) { oWrap.innerHTML = `<div class="card p-8 text-center text-xs text-gray-500">No orders yet.</div>`; }
+        else {
+          oWrap.innerHTML = ords.map((o) => {
+            const mySch = scheds.filter((s) => s.order_id === o.id);
+            const itemsTxt = (o.items || []).map((i) => i.name).join(', ');
+            return `
+              <div class="card p-4 space-y-3 text-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div><strong class="text-sm text-gray-900">${esc(o.id)}</strong> • ${esc(o.customer_name)} (${esc(o.city)}) ${statusBadge(o.status)}</div>
+                  <div class="text-gray-500">${esc(o.phone)} • CNIC: ${esc(o.cnic)}</div>
+                </div>
+                <div class="text-gray-700">${esc(itemsTxt)} — Advance: <strong>${fmtPkr(o.total_advance)}</strong> | Monthly: <strong class="text-accent">${fmtPkr(o.monthly_amount)}</strong> × ${o.tenure_months || 0} mo | Total: <strong>${fmtPkr(o.total_payable)}</strong></div>
+                ${!mySch.length ? `
+                  <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+                    <label class="text-gray-600">First Due Date:</label>
+                    <input id="fdate-${esc(o.id)}" type="date" class="px-2.5 py-1.5 rounded border border-gray-300" />
+                    <button data-gen-sch="${esc(o.id)}" class="btn-primary px-3 py-1.5 rounded-lg font-medium">Approve &amp; Generate Schedule</button>
+                  </div>` : `
+                  <div class="overflow-x-auto border-t border-gray-100 pt-2">
+                    <table class="w-full text-[11px]">
+                      <thead><tr class="text-left text-gray-500"><th class="py-1">#</th><th class="py-1">Due Date</th><th class="py-1">Amount</th><th class="py-1">Status</th><th class="py-1 text-right">Action</th></tr></thead>
+                      <tbody class="divide-y divide-gray-100">
+                        ${mySch.map((s) => {
+                          const over = isOverdue(s);
+                          const waMsg = `Assalam-o-Alaikum ${o.customer_name}, reminder for ${o.id} installment #${s.installment_no} of ${fmtPkr(s.amount)} due on ${fmtDate(s.due_date)}. JazakAllah!`;
+                          return `<tr>
+                            <td class="py-1.5">${s.installment_no}</td>
+                            <td class="py-1.5">${fmtDate(s.due_date)}</td>
+                            <td class="py-1.5 font-semibold">${fmtPkr(s.amount)}</td>
+                            <td class="py-1.5">${over ? statusBadge('overdue') : statusBadge(s.status)}</td>
+                            <td class="py-1.5 text-right space-x-1.5">
+                              ${s.status !== 'paid' ? `<a target="_blank" href="https://wa.me/${cleanWaPhone(o.phone)}?text=${encodeURIComponent(waMsg)}" class="text-green-700 underline">WhatsApp Reminder</a><button data-mark-paid="${esc(s.id)}" data-paid-amt="${s.amount}" class="px-2 py-0.5 rounded border border-gray-300 bg-white hover:bg-gray-50 font-medium">Mark Paid</button>` : '<span class="text-green-700">Paid</span>'}
+                            </td>
+                          </tr>`;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </div>`}
+              </div>`;
+          }).join('');
+
+          oWrap.querySelectorAll('[data-gen-sch]').forEach((b) => b.addEventListener('click', async () => {
+            const ord = ords.find((x) => x.id === b.dataset.genSch);
+            if (!ord) return;
+            const firstInput = document.getElementById('fdate-' + ord.id).value;
+            const baseDate = firstInput ? new Date(firstInput + 'T00:00:00') : new Date(Date.now() + 30 * 86400000);
+            const months = Math.max(1, parseInt(ord.tenure_months, 10) || 6);
+            const rows = [];
+            for (let i = 1; i <= months; i++) {
+              const d = new Date(baseDate);
+              d.setMonth(d.getMonth() + (i - 1));
+              rows.push({
+                order_id: ord.id,
+                user_id: ord.user_id,
+                installment_no: i,
+                due_date: d.toISOString().slice(0, 10),
+                amount: ord.monthly_amount,
+                status: 'unpaid'
+              });
+            }
+            const { error } = await sb.from('installment_schedules').insert(rows);
+            if (error) return toast(error.message, 'error');
+            await sb.from('orders').update({ status: 'Active', approved_at: new Date().toISOString(), first_due_date: rows[0].due_date }).eq('id', ord.id);
+            toast('Order approved & monthly schedule generated!', 'success');
+            loadAllAdminData();
+          }));
+
+          oWrap.querySelectorAll('[data-mark-paid]').forEach((b) => b.addEventListener('click', async () => {
+            const { error } = await sb.from('installment_schedules').update({ status: 'paid', paid_amount: Number(b.dataset.paidAmt), paid_at: new Date().toISOString() }).eq('id', b.dataset.markPaid);
+            if (error) return toast(error.message, 'error');
+            toast('Installment marked Paid.', 'success');
+            loadAllAdminData();
+          }));
+        }
+
+        // Render Payment Proofs
+        const pWrap = document.getElementById('proofsQueueWrap');
+        if (!proofs.length) { pWrap.innerHTML = `<div class="card p-8 text-center text-xs text-gray-500">No payment proofs submitted yet.</div>`; }
+        else {
+          pWrap.innerHTML = proofs.map((p) => `
+            <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div class="space-y-0.5">
+                <div><strong>${esc(p.order_id)}</strong> • ${fmtPkr(p.amount)} via <strong>${esc(p.method)}</strong> ${statusBadge(p.status)}</div>
+                <div class="text-gray-500">Trx ID: ${esc(p.trx_id)} • ${fmtDate(p.created_at)}</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button data-vprf="${esc(p.proof_path)}" class="px-2.5 py-1.5 rounded border border-gray-300 bg-white font-medium">View Screenshot</button>
+                ${p.status === 'pending' ? `
+                  <button data-pact="approved" data-pid="${esc(p.id)}" data-psch="${esc(p.schedule_id || '')}" data-pamt="${p.amount}" class="px-3 py-1.5 rounded bg-green-600 text-white font-medium">Approve</button>
+                  <button data-pact="rejected" data-pid="${esc(p.id)}" class="px-3 py-1.5 rounded border border-red-200 bg-red-50 text-red-700 font-medium">Reject</button>` : ''}
+              </div>
+            </div>`).join('');
+          pWrap.querySelectorAll('[data-vprf]').forEach((b) => b.addEventListener('click', () => viewPrivate(cfg.BUCKETS.proofs, b.dataset.vprf, 'Payment Proof')));
+          pWrap.querySelectorAll('[data-pact]').forEach((b) => b.addEventListener('click', async () => {
+            await sb.from('payment_proofs').update({ status: b.dataset.pact, reviewed_at: new Date().toISOString() }).eq('id', b.dataset.pid);
+            if (b.dataset.pact === 'approved' && b.dataset.psch) {
+              await sb.from('installment_schedules').update({ status: 'paid', paid_amount: Number(b.dataset.pamt), paid_at: new Date().toISOString() }).eq('id', b.dataset.psch);
+            }
+            toast('Proof ' + b.dataset.pact, 'success');
+            loadAllAdminData();
+          }));
+        }
+
+        // Render Products Table
+        const pb = document.getElementById('admProdBody');
+        pb.innerHTML = prods.map((p) => `<tr>
+          <td class="p-3 font-medium text-gray-900 flex items-center gap-2.5">${p.image ? `<img src="${esc(p.image)}" class="w-9 h-9 rounded object-contain border border-gray-200 bg-gray-50" />` : ''}${esc(p.name)}</td>
+          <td class="p-3 text-gray-600">${esc(p.category)}</td>
+          <td class="p-3 font-semibold">${fmtPkr(p.price)}</td>
+          <td class="p-3">${p.stock}</td>
+          <td class="p-3 text-right space-x-2">
+            <button data-edit-p="${esc(p.id)}" class="text-accent hover:underline font-medium">Edit</button>
+            <button data-del-p="${esc(p.id)}" class="text-red-600 hover:underline font-medium">Delete</button>
+          </td>
+        </tr>`).join('');
+        pb.querySelectorAll('[data-edit-p]').forEach((b) => b.addEventListener('click', () => {
+          const p = prods.find((x) => x.id === b.dataset.editP);
+          if (!p) return;
+          document.getElementById('pfTitle').textContent = 'Edit Product';
+          document.getElementById('pfId').value = p.id;
+          document.getElementById('pfName').value = p.name;
+          document.getElementById('pfCat').value = p.category;
+          document.getElementById('pfBrand').value = p.brand || '';
+          document.getElementById('pfPrice').value = p.price;
+          document.getElementById('pfStock').value = p.stock;
+          document.getElementById('pfAdv').value = p.advance_pct;
+          document.getElementById('pfMk').value = p.markup_pct;
+          document.getElementById('pfImg').value = p.image || '';
+          document.getElementById('pfSpecs').value = p.specs || '';
+          uploadedProdUrl = '';
+          document.getElementById('prodModal').classList.remove('hidden');
+        }));
+        pb.querySelectorAll('[data-del-p]').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Delete this product?')) return;
+          await sb.from('products').delete().eq('id', b.dataset.delP);
+          toast('Product deleted.', 'success');
+          loadAllAdminData();
+        }));
+      }
+
+      // Product modal & Storage upload
+      document.getElementById('addProdBtn').addEventListener('click', () => {
+        document.getElementById('prodForm').reset();
+        document.getElementById('pfId').value = '';
+        document.getElementById('pfTitle').textContent = 'Add Product';
+        uploadedProdUrl = '';
+        document.getElementById('prodModal').classList.remove('hidden');
+      });
+      document.getElementById('closePfBtn').addEventListener('click', () => document.getElementById('prodModal').classList.add('hidden'));
+
+      document.getElementById('pfFile').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          toast('Uploading product photo...');
+          const { blob } = await compressImage(file, 1000, 0.85);
+          const safe = (file.name || 'img').replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.[^.]+$/, '');
+          const path = `products/${Date.now()}_${safe}.jpg`;
+          const { error } = await sb.storage.from(cfg.BUCKETS.products).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+          if (error) throw error;
+          const { data } = sb.storage.from(cfg.BUCKETS.products).getPublicUrl(path);
+          uploadedProdUrl = data.publicUrl;
+          document.getElementById('pfImg').value = uploadedProdUrl;
+          toast('Photo uploaded to Storage!', 'success');
+        } catch (err) {
+          toast('Upload failed: ' + err.message, 'error');
+        }
+      });
+
+      document.getElementById('prodForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('pfId').value || 'p-' + Date.now();
+        const row = {
+          id,
+          name: document.getElementById('pfName').value.trim(),
+          category: document.getElementById('pfCat').value,
+          brand: document.getElementById('pfBrand').value.trim(),
+          price: Number(document.getElementById('pfPrice').value) || 0,
+          stock: Number(document.getElementById('pfStock').value) || 0,
+          advance_pct: Number(document.getElementById('pfAdv').value) || 20,
+          markup_pct: Number(document.getElementById('pfMk').value) || 20,
+          image: uploadedProdUrl || document.getElementById('pfImg').value.trim(),
+          specs: document.getElementById('pfSpecs').value.trim(),
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await sb.from('products').upsert(row, { onConflict: 'id' });
+        if (error) return toast(error.message, 'error');
+        document.getElementById('prodModal').classList.add('hidden');
+        toast('Product saved!', 'success');
+        loadAllAdminData();
+      });
+
+      // Settings form
+      function populateSettings() {
+        document.getElementById('sName').value = settings.store_name || '';
+        document.getElementById('sLogo').value = settings.logo_text || 'AG';
+        document.getElementById('sPhone').value = settings.phone || '';
+        document.getElementById('sEmail').value = settings.email || '';
+        document.getElementById('sAddr').value = settings.address || '';
+        document.getElementById('sPayInfo').value = settings.payment_instructions || '';
+        document.getElementById('sAdv').value = settings.min_advance_pct || 20;
+        document.getElementById('sMk').value = settings.default_markup_pct || 20;
+        document.getElementById('sTen').value = (settings.tenures || [3, 6, 9, 12]).join(',');
+        document.getElementById('sColor').value = settings.accent_color || '#1d4ed8';
+      }
+
+      document.getElementById('admSettingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const tenures = document.getElementById('sTen').value.split(',').map((x) => parseInt(x.trim(), 10)).filter((x) => x > 0);
+        const row = {
+          id: 1,
+          store_name: document.getElementById('sName').value.trim(),
+          logo_text: document.getElementById('sLogo').value.trim().toUpperCase(),
+          phone: document.getElementById('sPhone').value.trim(),
+          email: document.getElementById('sEmail').value.trim(),
+          address: document.getElementById('sAddr').value.trim(),
+          payment_instructions: document.getElementById('sPayInfo').value.trim(),
+          min_advance_pct: Number(document.getElementById('sAdv').value) || 20,
+          default_markup_pct: Number(document.getElementById('sMk').value) || 20,
+          tenures: tenures.length ? tenures : [3, 6, 9, 12],
+          accent_color: document.getElementById('sColor').value,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await sb.from('store_settings').upsert(row, { onConflict: 'id' });
+        if (error) return toast(error.message, 'error');
+        settings = await loadSettings();
+        applyBranding(settings);
+        toast('Settings saved!', 'success');
+      });
+
+      async function boot() {
+        const session = await getSession();
+        if (!session) {
+          document.getElementById('adminLoginGate').classList.remove('hidden');
+          document.getElementById('adminApp').classList.add('hidden');
+          document.getElementById('adminSignOutBtn').classList.add('hidden');
+          return;
+        }
+        const prof = await getProfile(session.user.id);
+        if (!prof || prof.role !== 'admin') {
+          document.getElementById('admLoginMsg').textContent = 'This account is not promoted to Admin yet. Run the SQL role update first.';
+          document.getElementById('adminLoginGate').classList.remove('hidden');
+          document.getElementById('adminApp').classList.add('hidden');
+          document.getElementById('adminSignOutBtn').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('adminLoginGate').classList.add('hidden');
+        document.getElementById('adminApp').classList.remove('hidden');
+        document.getElementById('adminSignOutBtn').classList.remove('hidden');
+        populateSettings();
+        await loadAllAdminData();
+        lucide.createIcons();
+      }
+
+      await boot();
+    })();
+  </script>
+</body>
+</html>
