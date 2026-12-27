@@ -1,13 +1,16 @@
-// Al Ghadeer Installments — Shared Supabase Client & Helpers
+// Al Ghadeer Installments — Shared Supabase Client & Helpers (V2.5)
 (function () {
   const cfg = window.AG_CONFIG || {};
   const sb = (window.supabase && window.supabase.createClient && cfg.SUPABASE_URL && cfg.SUPABASE_PUBLISHABLE_KEY)
     ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY)
     : null;
 
+  const DEFAULT_ACCENT = cfg.DEFAULT_ACCENT || '#003ac5';
+
   const DEFAULT_SETTINGS = {
     store_name: 'Al Ghadeer Installments',
     logo_text: 'AG',
+    logo_url: '',
     tagline: 'Easy Monthly Plans • All Pakistan',
     phone: '923287892826',
     email: 'info.alghadeer@yahoo.com',
@@ -17,8 +20,10 @@
     min_advance_pct: 20,
     default_markup_pct: 20,
     tenures: [3, 6, 9, 12],
-    accent_color: '#1d4ed8',
+    accent_color: DEFAULT_ACCENT,
     payment_instructions: 'JazzCash / EasyPaisa: 0328-7892826 (Al Ghadeer Digital Services)',
+    delivery_schedule: 'Chowk Azam & Layyah: 24–48 hours (Free). South Punjab (Multan, DG Khan, Bahawalpur, RYK): 2–4 working days. Major Cities (Lahore, Islamabad, Rawalpindi, Faisalabad, Karachi, Peshawar, Quetta): 4–7 working days. Delivery starts after KYC verification and advance payment approval.',
+    social_links: { facebook: '', instagram: '', youtube: '', tiktok: '', whatsapp: 'https://wa.me/923287892826' },
     cities: [
       { name: 'Chowk Azam', fee: 0 },
       { name: 'Layyah', fee: 0 },
@@ -33,6 +38,11 @@
     ]
   };
 
+  function safeHexColor(val) {
+    const s = String(val || '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toLowerCase() : DEFAULT_ACCENT;
+  }
+
   function esc(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -43,8 +53,7 @@
   }
 
   function fmtPkr(n) {
-    const val = Math.round(Number(n) || 0);
-    return 'Rs. ' + val.toLocaleString('en-PK');
+    return 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-PK');
   }
 
   function fmtDate(d) {
@@ -86,10 +95,10 @@
     toastTimer = setTimeout(() => {
       el.style.opacity = '0';
       el.style.transform = 'translateY(8px)';
-    }, 3200);
+    }, 3400);
   }
 
-  function compressImage(file, maxDim = 1000, quality = 0.84) {
+  function compressImage(file, maxDim = 1000, quality = 0.85) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Could not read file'));
@@ -119,6 +128,20 @@
     });
   }
 
+  async function uploadPublicFile(bucket, folder, file) {
+    if (!sb) throw new Error('Supabase not configured');
+    const { blob } = await compressImage(file, 1000, 0.86);
+    const safe = (file.name || 'img').replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.[^.]+$/, '');
+    const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${safe}.jpg`;
+    const { error } = await sb.storage.from(bucket).upload(path, blob, {
+      contentType: 'image/jpeg',
+      upsert: true
+    });
+    if (error) throw error;
+    const { data } = sb.storage.from(bucket).getPublicUrl(path);
+    return data.publicUrl;
+  }
+
   async function uploadPrivateDoc(bucket, userId, file, prefix) {
     if (!sb) throw new Error('Supabase not configured');
     const { blob } = await compressImage(file, 1280, 0.86);
@@ -146,7 +169,10 @@
     try {
       const { data, error } = await sb.from('store_settings').select('*').eq('id', 1).maybeSingle();
       if (error || !data) return { ...DEFAULT_SETTINGS };
-      return Object.assign({}, DEFAULT_SETTINGS, data);
+      const merged = Object.assign({}, DEFAULT_SETTINGS, data);
+      merged.accent_color = safeHexColor(merged.accent_color);
+      merged.social_links = Object.assign({}, DEFAULT_SETTINGS.social_links, data.social_links || {});
+      return merged;
     } catch (e) {
       return { ...DEFAULT_SETTINGS };
     }
@@ -154,17 +180,17 @@
 
   function applyBranding(settings) {
     const s = settings || DEFAULT_SETTINGS;
-    if (s.accent_color && /^#[0-9a-fA-F]{6}$/.test(s.accent_color)) {
-      document.documentElement.style.setProperty('--accent', s.accent_color);
-      document.documentElement.style.setProperty('--accent-hover', s.accent_color);
-    }
+    const hex = safeHexColor(s.accent_color);
+    document.documentElement.style.setProperty('--accent', hex);
+    document.documentElement.style.setProperty('--accent-hover', hex);
     document.querySelectorAll('[data-store-name]').forEach((el) => { el.textContent = s.store_name; });
-    document.querySelectorAll('[data-logo-text]').forEach((el) => { el.textContent = (s.logo_text || 'AG').toUpperCase().slice(0, 3); });
     document.querySelectorAll('[data-store-tagline]').forEach((el) => { el.textContent = s.tagline; });
     document.querySelectorAll('[data-store-address]').forEach((el) => { el.textContent = s.address; });
     document.querySelectorAll('[data-store-phone]').forEach((el) => { el.textContent = s.phone; });
     document.querySelectorAll('[data-store-email]').forEach((el) => { el.textContent = s.email; });
     document.querySelectorAll('[data-payment-info]').forEach((el) => { el.textContent = s.payment_instructions || DEFAULT_SETTINGS.payment_instructions; });
+    const iconUrl = (s.logo_url && s.logo_url.trim()) ? s.logo_url.trim() : 'assets/logo-icon.png';
+    document.querySelectorAll('[data-brand-logo]').forEach((img) => { img.src = iconUrl; });
   }
 
   async function getSession() {
@@ -175,7 +201,11 @@
 
   async function getProfile(userId) {
     if (!sb || !userId) return null;
-    const { data } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle();
+    const { data, error } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (error) {
+      console.error('Profile fetch error:', error);
+      return null;
+    }
     return data || null;
   }
 
@@ -202,16 +232,33 @@
     return digits;
   }
 
+  function exportCsv(filename, headers, rows) {
+    const escapeCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   window.AG = {
     sb,
     cfg,
+    DEFAULT_ACCENT,
     DEFAULT_SETTINGS,
+    safeHexColor,
     esc,
     fmtPkr,
     fmtDate,
     calcPlan,
     toast,
     compressImage,
+    uploadPublicFile,
     uploadPrivateDoc,
     getSignedDocUrl,
     loadSettings,
@@ -220,6 +267,7 @@
     getProfile,
     statusBadge,
     isOverdue,
-    cleanWaPhone
+    cleanWaPhone,
+    exportCsv
   };
 })();

@@ -3,621 +3,881 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Al Ghadeer Installments — Easy Monthly Plans</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Al Ghadeer Installments — Easy Monthly Plans Across Pakistan</title>
+  <meta name="description" content="Buy smartphones, laptops, home appliances, bikes, and solar systems on easy monthly installments across Pakistan. Verified KYC approval, transparent markup, and fixed monthly schedules." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+
+  <!-- OpenGraph / WhatsApp Share Meta Tags -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Al Ghadeer Installments — Easy Monthly Plans" />
+  <meta property="og:description" content="Smartphones, laptops, appliances, bikes & solar on easy monthly installments across Pakistan. Fast KYC approval by Al Ghadeer Digital Services." />
+  <meta property="og:image" content="https://alghadeer-installments.vercel.app/assets/logo-full.png" />
+  <meta property="og:url" content="https://alghadeer-installments.vercel.app/" />
+  <meta name="twitter:card" content="summary_large_image" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Clean Header -->
-  <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+  <!-- Sticky Header (Zero Admin Links) -->
+  <header class="sticky top-0 z-40 bg-white border-b border-gray-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="index.html" class="flex items-center gap-2.5 min-w-0">
-        <span data-logo-text class="w-9 h-9 rounded-lg btn-primary flex items-center justify-center font-bold text-sm shrink-0">AG</span>
-        <div class="min-w-0">
-          <div data-store-name class="font-bold text-sm sm:text-base text-gray-900 truncate leading-tight">Al Ghadeer Installments</div>
-          <div data-store-tagline class="text-[11px] text-gray-500 truncate hidden sm:block">Easy Monthly Plans • All Pakistan</div>
+      <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+        <img data-brand-logo src="assets/logo-icon.png" alt="Al Ghadeer Installments" class="w-9 h-9 rounded-lg object-contain border border-gray-100 bg-white" />
+        <div class="leading-tight hidden sm:block">
+          <div data-store-name class="text-sm font-bold text-gray-900">Al Ghadeer Installments</div>
+          <div data-store-tagline class="text-[11px] text-gray-500">Easy Monthly Plans • All Pakistan</div>
         </div>
       </a>
 
-      <nav class="flex items-center gap-1.5 sm:gap-2">
-        <a href="#catalog" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-100">Store</a>
-        <button id="openCalcBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-100">Calculator</button>
-        <a href="account.html" id="navAccountLink" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-100">My Account</a>
-        <a href="admin.html" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-500 hover:bg-gray-100 hidden sm:inline-flex">Admin</a>
-        <button id="openCartBtn" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 hover:bg-gray-50">
-          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+      <!-- Search Bar -->
+      <div class="flex-1 max-w-md mx-2">
+        <div class="relative">
+          <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="search" placeholder="Search phones, laptops, ACs, solar..." class="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="account.html" class="px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="accountNavLabel">My Account</span>
+        </a>
+        <button id="openCartBtn" type="button" class="relative px-3 py-2 text-xs sm:text-sm font-semibold btn-primary rounded-lg flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span class="hidden sm:inline">Cart</span>
-          <span id="cartCount" class="ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full btn-primary leading-none">0</span>
+          <span id="cartCount" class="ml-0.5 px-1.5 py-0.5 text-[10px] font-bold bg-white text-gray-900 rounded-full leading-none">0</span>
         </button>
-      </nav>
+      </div>
+    </div>
+
+    <!-- Category Bar -->
+    <div class="border-t border-gray-100 bg-white">
+      <div id="categoryBar" class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+  <main class="flex-1">
+    <!-- Clean Hero Banner -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3">
+      <div class="card p-5 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+        <div class="max-w-2xl">
+          <h1 id="heroTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 leading-tight">
+            Buy Today, Pay in Easy Monthly Installments
+          </h1>
+          <p id="heroSubtitle" class="mt-2 text-sm text-gray-600 leading-relaxed">
+            Smartphones, laptops, home appliances, bikes, and solar systems across Pakistan with verified KYC approval and fixed monthly schedules.
+          </p>
+          <div class="mt-4 flex flex-wrap items-center gap-2.5">
+            <a href="#catalogSection" class="btn-primary px-4 py-2.5 rounded-lg text-sm font-semibold">Browse Plans</a>
+            <a href="account.html" class="px-4 py-2.5 rounded-lg text-sm font-semibold border border-gray-300 text-gray-800 hover:bg-gray-50 transition">Verify KYC Account</a>
+          </div>
+        </div>
 
-    <!-- Clean Hero -->
-    <section class="card p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-      <div class="max-w-2xl space-y-2.5">
-        <h1 id="heroTitle" class="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Buy Today, Pay in Easy Monthly Installments</h1>
-        <p id="heroSubtitle" class="text-sm sm:text-base text-gray-600 leading-relaxed">Smartphones, laptops, home appliances, bikes, and solar systems across Pakistan with transparent down payments, verified KYC approval, and fixed monthly schedules.</p>
-        <div class="flex flex-wrap items-center gap-2.5 pt-2">
-          <a href="#catalog" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Browse Products</a>
-          <a href="account.html?tab=kyc" class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">Complete KYC Verification</a>
-        </div>
-      </div>
-      <div class="grid grid-cols-3 gap-3 sm:gap-4 text-center shrink-0">
-        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200">
-          <div class="text-xs font-semibold text-gray-900">Verified KYC</div>
-          <div class="text-[11px] text-gray-500 mt-0.5">Private CNIC &amp; Guarantors</div>
-        </div>
-        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200">
-          <div class="text-xs font-semibold text-gray-900">Live Ledger</div>
-          <div class="text-[11px] text-gray-500 mt-0.5">Monthly Due Schedule</div>
-        </div>
-        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200">
-          <div class="text-xs font-semibold text-gray-900">All Pakistan</div>
-          <div class="text-[11px] text-gray-500 mt-0.5">City-wise Delivery</div>
+        <!-- Compact Delivery & Trust Highlights -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-2 md:w-72 shrink-0 text-xs">
+          <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-gray-50 border border-gray-100">
+            <svg class="w-4 h-4 text-accent shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+            <div>
+              <div class="font-semibold text-gray-900">Chowk Azam &amp; Layyah</div>
+              <div class="text-gray-500">24–48 hrs • Free delivery / pickup</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-gray-50 border border-gray-100">
+            <svg class="w-4 h-4 text-accent shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            <div>
+              <div class="font-semibold text-gray-900">South Punjab &amp; Major Cities</div>
+              <div class="text-gray-500">2–4 days (S. Punjab) • 4–7 days (Nationwide)</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-gray-50 border border-gray-100">
+            <svg class="w-4 h-4 text-accent shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <div>
+              <div class="font-semibold text-gray-900">Post-Approval Dispatch</div>
+              <div class="text-gray-500">Starts after KYC &amp; advance approval</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Catalog Filter Toolbar -->
-    <section id="catalog" class="space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-        <div class="flex items-center gap-2">
-          <div class="relative flex-1 md:w-64">
-            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="searchInput" type="text" placeholder="Search phones, laptops, AC..." class="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-300 bg-white text-sm ring-accent" />
-          </div>
-          <select id="sortSelect" class="px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm text-gray-700 ring-accent">
-            <option value="newest">Newest</option>
-            <option value="low">Price: Low to High</option>
-            <option value="high">Price: High to Low</option>
-          </select>
+    <!-- Catalog Section -->
+    <section id="catalogSection" class="max-w-7xl mx-auto px-4 sm:px-6 py-4 pb-12">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 id="catalogHeading" class="text-lg font-bold text-gray-900">Featured Installment Plans</h2>
+          <p id="productCountText" class="text-xs text-gray-500">Loading products...</p>
         </div>
+        <select id="sortSelect" class="text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 ring-accent">
+          <option value="newest">Sort: Newest</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+        </select>
       </div>
 
-      <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+      <div id="emptyCatalog" class="hidden card p-10 text-center">
+        <div class="text-sm font-semibold text-gray-900">No products found</div>
+        <p class="text-xs text-gray-500 mt-1">Try another search or category, or check back shortly for new stock.</p>
+      </div>
     </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-white border-t border-gray-200 mt-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-gray-500">
+  <!-- QistBazaar-Style 4-Column Storefront Footer (No Fake App Badges, Zero Admin Links) -->
+  <footer class="bg-white border-t border-gray-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
+      <!-- Column 1: Contact Us -->
       <div>
-        <span data-store-name class="font-semibold text-gray-800">Al Ghadeer Installments</span>
-        <span class="mx-1.5">•</span>
-        <span data-store-address>Chowk Azam, District Layyah, Punjab, Pakistan</span>
+        <h3 class="font-bold text-gray-900 mb-3">Contact Us</h3>
+        <div class="space-y-1.5 text-xs text-gray-600">
+          <a id="footerPhoneLink" href="tel:+923287892826" data-store-phone class="block text-sm font-bold text-accent hover:underline">0328-7892826</a>
+          <p data-store-address>Chowk Azam, District Layyah, Punjab, Pakistan</p>
+          <div class="pt-2">
+            <div class="font-semibold text-gray-900">Customer Support</div>
+            <a id="footerEmailLink" href="mailto:info.alghadeer@yahoo.com" data-store-email class="text-accent hover:underline">info.alghadeer@yahoo.com</a>
+          </div>
+        </div>
+        <div id="socialLinksBar" class="flex items-center gap-2 mt-4"></div>
       </div>
-      <div class="flex flex-wrap items-center gap-4">
-        <span>Phone: <strong data-store-phone class="text-gray-700 font-medium">923287892826</strong></span>
-        <span>Email: <strong data-store-email class="text-gray-700 font-medium">info.alghadeer@yahoo.com</strong></span>
-        <a href="admin.html" class="hover:text-gray-900 underline">Admin Login</a>
+
+      <!-- Column 2: About -->
+      <div>
+        <h3 class="font-bold text-gray-900 mb-3">About</h3>
+        <ul class="space-y-2 text-xs text-gray-600">
+          <li><button type="button" data-policy="about" class="hover:text-gray-900 hover:underline">About Us</button></li>
+          <li><button type="button" data-policy="faqs" class="hover:text-gray-900 hover:underline">FAQs</button></li>
+          <li><button type="button" data-policy="contact" class="hover:text-gray-900 hover:underline">Contact</button></li>
+          <li><button type="button" data-policy="visit" class="hover:text-gray-900 hover:underline">Visit Office</button></li>
+        </ul>
       </div>
+
+      <!-- Column 3: Information -->
+      <div>
+        <h3 class="font-bold text-gray-900 mb-3">Information</h3>
+        <ul class="space-y-2 text-xs text-gray-600">
+          <li><button type="button" data-policy="verification" class="hover:text-gray-900 hover:underline">Verification Process</button></li>
+          <li><button type="button" data-policy="delivery" class="hover:text-gray-900 hover:underline">Delivery Policy</button></li>
+          <li><button type="button" data-policy="agreement" class="hover:text-gray-900 hover:underline">Installment Agreement</button></li>
+        </ul>
+      </div>
+
+      <!-- Column 4: Quick Links -->
+      <div>
+        <h3 class="font-bold text-gray-900 mb-3">Quick Links</h3>
+        <ul class="space-y-2 text-xs text-gray-600">
+          <li><button type="button" data-policy="terms" class="hover:text-gray-900 hover:underline">Terms &amp; Conditions</button></li>
+          <li><button type="button" data-policy="refund" class="hover:text-gray-900 hover:underline">Refund &amp; Returns Policy</button></li>
+          <li><button type="button" data-policy="privacy" class="hover:text-gray-900 hover:underline">CNIC Privacy Policy</button></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="border-t border-gray-100 py-4 px-4 text-center text-xs text-gray-500">
+      Copyright &copy; 2026 Al Ghadeer Installments — Al Ghadeer Digital Services (SMC-Private) Limited. All Rights Reserved.
     </div>
   </footer>
 
-  <!-- Product Detail Modal -->
-  <div id="productModal" class="hidden fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center overflow-y-auto">
-    <div class="card w-full max-w-3xl overflow-hidden my-auto">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-200">
-        <h3 id="pmTitle" class="font-semibold text-gray-900 truncate">Product Details</h3>
-        <button id="closePmBtn" type="button" class="p-1 rounded-lg text-gray-500 hover:bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="space-y-3">
-          <div class="aspect-[4/3] rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center">
-            <img id="pmImg" src="" alt="" class="w-full h-full object-contain" />
-          </div>
-          <div class="text-xs text-gray-500 flex items-center justify-between">
-            <span id="pmBrand"></span>
-            <span id="pmStock"></span>
-          </div>
-          <p id="pmSpecs" class="text-xs text-gray-600 leading-relaxed"></p>
-        </div>
-
-        <div class="space-y-4">
-          <div>
-            <div class="text-xs text-gray-500">Cash Price</div>
-            <div id="pmCash" class="text-2xl font-bold text-gray-900">Rs. 0</div>
-          </div>
-
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-medium text-gray-700">Advance / Down Payment</span>
-              <span id="pmAdvLabel" class="font-semibold text-accent">20%</span>
-            </div>
-            <input id="pmAdvRange" type="range" min="10" max="70" step="5" value="20" class="w-full" />
-          </div>
-
-          <div>
-            <div class="text-xs font-medium text-gray-700 mb-1.5">Installment Tenure</div>
-            <div id="pmTenureBtns" class="grid grid-cols-4 gap-1.5"></div>
-          </div>
-
-          <div class="rounded-lg bg-gray-50 border border-gray-200 p-3.5 space-y-1.5 text-xs">
-            <div class="flex justify-between"><span class="text-gray-600">Down Payment (Advance)</span><strong id="pmOutAdv">Rs. 0</strong></div>
-            <div class="flex justify-between"><span class="text-gray-600">Monthly Installment</span><strong id="pmOutMonthly" class="text-accent text-sm">Rs. 0 / mo</strong></div>
-            <div class="flex justify-between border-t border-gray-200 pt-1.5"><span class="text-gray-600">Total Payable</span><strong id="pmOutTotal">Rs. 0</strong></div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <button id="pmAddCartBtn" type="button" class="px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-800 hover:bg-gray-50">Add to Cart</button>
-            <button id="pmApplyNowBtn" type="button" class="btn-primary px-3 py-2.5 rounded-lg text-sm font-medium">Apply Now</button>
-          </div>
-        </div>
-      </div>
+  <!-- Bottom-Left "Welcome Back" Recently Viewed Mini Card -->
+  <div id="recentCard" class="hidden fixed bottom-5 left-4 z-40 w-64 bg-white border border-gray-200 rounded-xl shadow-lg p-2.5 flex items-center gap-2.5">
+    <img id="recentCardImg" src="assets/logo-icon.png" alt="Recently viewed" class="w-12 h-12 rounded-lg object-cover border border-gray-100 shrink-0 bg-gray-50" />
+    <div id="recentCardClick" class="flex-1 min-w-0 cursor-pointer">
+      <div class="text-[10px] font-bold uppercase tracking-wide text-accent">Welcome Back</div>
+      <div id="recentCardName" class="text-xs font-semibold text-gray-900 truncate">Product</div>
+      <div id="recentCardAdv" class="text-xs font-bold text-gray-900">Rs. 0 <span class="text-orange-600 font-semibold">Advance</span></div>
     </div>
+    <button id="recentCardClose" type="button" aria-label="Close" class="p-1 text-gray-400 hover:text-gray-700 self-start">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
 
-  <!-- Standalone Calculator Modal -->
-  <div id="calcModal" class="hidden fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center">
-    <div class="card w-full max-w-md">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-200">
-        <h3 class="font-semibold text-gray-900">Installment Calculator</h3>
-        <button id="closeCalcBtn" type="button" class="p-1 rounded-lg text-gray-500 hover:bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+  <!-- Floating WhatsApp Contact Button -->
+  <a id="waFloatBtn" href="https://wa.me/923287892826" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center hover:scale-105 transition">
+    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 13.99c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.2-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.66.78 1.95.92.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/></svg>
+  </a>
+
+  <!-- Product Detail / Quick View Modal -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-gray-100 px-5 py-3 flex items-center justify-between z-10">
+        <span id="pmCategory" class="text-xs font-semibold text-gray-500">Category</span>
+        <button id="closeProductModal" type="button" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
-      <div class="p-5 space-y-4">
+      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Gallery -->
         <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Product Cash Price (PKR)</label>
-          <input id="calcPrice" type="number" value="50000" min="1000" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+          <div class="aspect-square bg-gray-50 border border-gray-100 rounded-xl overflow-hidden flex items-center justify-center">
+            <img id="pmMainImg" src="assets/logo-icon.png" alt="Product" class="w-full h-full object-contain p-3" />
+          </div>
+          <div id="pmThumbs" class="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar"></div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">Advance %</label>
-            <input id="calcAdv" type="number" value="20" min="0" max="80" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+
+        <!-- Details & Calculator -->
+        <div class="flex flex-col">
+          <h2 id="pmTitle" class="text-xl font-bold text-gray-900">Product Title</h2>
+          <p id="pmDesc" class="text-xs text-gray-600 mt-1.5 leading-relaxed"></p>
+
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="pmCashPrice" class="text-lg font-extrabold text-gray-900">Rs. 0</span>
+            <span class="text-xs text-gray-500">Cash Price</span>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">Markup %</label>
-            <input id="calcMk" type="number" value="20" min="0" max="150" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+
+          <!-- Variants Selector -->
+          <div id="pmVariantsWrap" class="hidden mt-4">
+            <div class="text-xs font-semibold text-gray-700 mb-1.5">Select Variant</div>
+            <div id="pmVariants" class="flex flex-wrap gap-2"></div>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">Months</label>
-            <input id="calcMonths" type="number" value="12" min="1" max="36" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+
+          <!-- Installment Plan Controls -->
+          <div class="mt-4 p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-gray-700">Advance Percentage</span>
+                <span id="pmAdvPctLabel" class="font-bold text-accent">20%</span>
+              </div>
+              <input id="pmAdvSlider" type="range" min="10" max="70" step="5" value="20" class="w-full" />
+            </div>
+
+            <div>
+              <div class="text-xs font-semibold text-gray-700 mb-1.5">Installment Tenure</div>
+              <div id="pmTenureBtns" class="grid grid-cols-4 gap-2"></div>
+            </div>
+
+            <div class="border-t border-gray-200 pt-3 space-y-1.5 text-xs">
+              <div class="flex justify-between"><span class="text-gray-600">Advance Payment</span><span id="pmAdvAmt" class="font-bold text-gray-900">Rs. 0</span></div>
+              <div class="flex justify-between"><span class="text-gray-600">Remaining Balance</span><span id="pmPrincipal" class="font-medium text-gray-800">Rs. 0</span></div>
+              <div class="flex justify-between"><span class="text-gray-600">Markup</span><span id="pmMarkup" class="font-medium text-gray-800">Rs. 0</span></div>
+              <div class="flex justify-between text-sm pt-1 border-t border-gray-200">
+                <span class="font-bold text-gray-900">Monthly Installment</span>
+                <span id="pmMonthly" class="font-extrabold text-accent">Rs. 0 / mo</span>
+              </div>
+              <div class="flex justify-between text-[11px] text-gray-500"><span>Total Payable</span><span id="pmTotal">Rs. 0</span></div>
+            </div>
           </div>
-        </div>
-        <div class="rounded-lg bg-gray-50 border border-gray-200 p-4 space-y-1.5 text-sm">
-          <div class="flex justify-between"><span class="text-gray-600">Down Payment</span><strong id="cOutAdv">Rs. 0</strong></div>
-          <div class="flex justify-between"><span class="text-gray-600">Monthly Installment</span><strong id="cOutMo" class="text-accent">Rs. 0</strong></div>
-          <div class="flex justify-between border-t border-gray-200 pt-1.5"><span class="text-gray-600">Total Payable</span><strong id="cOutTot">Rs. 0</strong></div>
+
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="pmAddCartBtn" type="button" class="btn-primary py-2.5 rounded-lg text-sm font-semibold">Add to Cart</button>
+            <a id="pmWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-lg text-sm font-semibold border border-gray-300 text-gray-800 text-center hover:bg-gray-50 transition">Ask on WhatsApp</a>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-2.5">Delivery begins only after KYC verification and advance payment approval.</p>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Cart Drawer -->
-  <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-black/40 flex justify-end">
-    <div class="bg-white w-full max-w-md h-full flex flex-col border-l border-gray-200 shadow-xl">
+  <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-black/50 flex justify-end">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
       <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-        <h3 class="font-semibold text-gray-900">Your Cart</h3>
-        <button id="closeCartBtn" type="button" class="p-1 rounded-lg text-gray-500 hover:bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+        <h3 class="text-base font-bold text-gray-900">Your Installment Cart</h3>
+        <button id="closeCartBtn" type="button" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
       <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
-      <div class="p-5 border-t border-gray-200 space-y-3 bg-gray-50">
-        <div class="flex justify-between text-sm"><span class="text-gray-600">Total Advance</span><strong id="cartTotalAdv">Rs. 0</strong></div>
-        <div class="flex justify-between text-sm"><span class="text-gray-600">Total Monthly</span><strong id="cartTotalMo" class="text-accent">Rs. 0 / mo</strong></div>
-        <button id="proceedCheckoutBtn" type="button" class="w-full btn-primary py-2.5 rounded-lg text-sm font-medium">Proceed to Application</button>
+      <div class="p-5 border-t border-gray-200 bg-gray-50 space-y-3">
+        <div class="flex justify-between text-xs"><span class="text-gray-600">Total Advance</span><span id="cartAdvTotal" class="font-bold text-gray-900">Rs. 0</span></div>
+        <div class="flex justify-between text-sm"><span class="font-bold text-gray-900">Est. Monthly Total</span><span id="cartMonthlyTotal" class="font-extrabold text-accent">Rs. 0 / mo</span></div>
+        <button id="openCheckoutBtn" type="button" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Proceed to Checkout</button>
       </div>
     </div>
   </div>
 
-  <!-- Checkout / Application Modal -->
-  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center overflow-y-auto">
-    <div class="card w-full max-w-lg my-auto">
-      <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-        <h3 class="font-semibold text-gray-900">Submit Installment Application</h3>
-        <button id="closeCheckoutBtn" type="button" class="p-1 rounded-lg text-gray-500 hover:bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+        <h3 class="text-base font-bold text-gray-900">Confirm Installment Order</h3>
+        <button id="closeCheckoutBtn" type="button" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
-      <div id="checkoutAuthPrompt" class="hidden p-6 text-center space-y-3">
-        <div class="w-11 h-11 rounded-full bg-blue-50 text-accent flex items-center justify-center mx-auto">
-          <i data-lucide="shield-check" class="w-5 h-5"></i>
-        </div>
-        <h4 class="font-semibold text-gray-900">Customer Verification Required</h4>
-        <p class="text-xs text-gray-600 max-w-sm mx-auto leading-relaxed">Sign in with your email (Password or free Email OTP code) to submit your installment order and track KYC approval and monthly due dates securely.</p>
-        <div class="flex justify-center gap-2 pt-2">
-          <a href="account.html" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Sign In / Create Account</a>
-        </div>
+      <div id="checkoutAuthNotice" class="hidden mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+        Please sign in on <a href="account.html" class="font-bold underline">My Account</a> before placing an installment order so we can track your KYC and monthly schedule.
       </div>
 
-      <form id="checkoutForm" class="p-5 space-y-3.5">
-        <div id="kycNotice" class="hidden rounded-lg p-3 text-xs border"></div>
+      <form id="checkoutForm" class="mt-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Full Name</label>
+          <input id="coName" required class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">Full Name *</label>
-            <input id="coName" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+            <label class="block font-semibold text-gray-700 mb-1">Phone / WhatsApp</label>
+            <input id="coPhone" required placeholder="03xx-xxxxxxx" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">Phone / WhatsApp *</label>
-            <input id="coPhone" type="text" required placeholder="03XX-XXXXXXX" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">CNIC Number *</label>
-            <input id="coCnic" type="text" required placeholder="XXXXX-XXXXXXX-X" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">City *</label>
-            <select id="coCity" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white ring-accent"></select>
+            <label class="block font-semibold text-gray-700 mb-1">Delivery City</label>
+            <select id="coCity" required class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white"></select>
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Full Delivery Address *</label>
-          <textarea id="coAddress" rows="2" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent"></textarea>
+          <label class="block font-semibold text-gray-700 mb-1">Complete Delivery Address</label>
+          <textarea id="coAddress" required rows="2" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent"></textarea>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Notes (Optional)</label>
-          <input id="coNotes" type="text" placeholder="Preferred color, delivery timing..." class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+          <label class="block font-semibold text-gray-700 mb-1">Order Notes (Optional)</label>
+          <input id="coNotes" placeholder="Preferred color or delivery instructions" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
         </div>
-        <div class="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs space-y-1">
-          <div class="flex justify-between"><span class="text-gray-600">Delivery Fee</span><strong id="coDelFee">Rs. 0</strong></div>
-          <div class="flex justify-between"><span class="text-gray-600">Advance Payable</span><strong id="coAdvTotal">Rs. 0</strong></div>
-          <div class="flex justify-between border-t border-gray-200 pt-1"><span class="text-gray-600">Total Plan Amount</span><strong id="coGrandTotal">Rs. 0</strong></div>
-        </div>
-        <label class="flex items-start gap-2 text-xs text-gray-600 cursor-pointer">
-          <input id="coAgree" type="checkbox" required class="mt-0.5 rounded border-gray-300" />
-          <span>I agree to complete KYC verification (CNIC, selfie &amp; 2 guarantors) and pay monthly installments on the approved due dates.</span>
-        </label>
-        <button id="coSubmitBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-medium">Submit Installment Order</button>
-      </form>
 
-      <div id="checkoutSuccess" class="hidden p-6 text-center space-y-3">
-        <div class="w-11 h-11 rounded-full bg-green-50 text-green-700 flex items-center justify-center mx-auto">
-          <i data-lucide="check" class="w-5 h-5"></i>
+        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+          <div class="flex justify-between"><span class="text-gray-600">Advance Payable</span><span id="coAdvTotal" class="font-bold text-gray-900">Rs. 0</span></div>
+          <div class="flex justify-between"><span class="text-gray-600">Delivery Fee</span><span id="coDeliveryFee" class="font-semibold text-gray-900">Rs. 0</span></div>
+          <div class="flex justify-between pt-1 border-t border-gray-200"><span class="font-bold text-gray-900">Est. Monthly Plan</span><span id="coMonthlyTotal" class="font-extrabold text-accent">Rs. 0 / mo</span></div>
+          <p id="coScheduleHint" class="text-[11px] text-gray-500 pt-1"></p>
         </div>
-        <h4 class="font-semibold text-gray-900">Application Submitted</h4>
-        <p class="text-xs text-gray-600">Order ID: <strong id="succOrderId" class="text-gray-900"></strong></p>
-        <div class="flex flex-wrap justify-center gap-2 pt-2">
-          <a id="succWaBtn" href="#" target="_blank" class="px-4 py-2 rounded-lg border border-green-300 bg-green-50 text-xs font-semibold text-green-800 hover:bg-green-100">Send on WhatsApp</a>
-          <a href="account.html?tab=kyc" class="btn-primary px-4 py-2 rounded-lg text-xs font-medium">Complete KYC Docs</a>
-          <a href="account.html" class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-700">My Installments</a>
+
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input id="coAgree" type="checkbox" required class="mt-0.5 accent-[var(--accent)]" />
+          <span class="text-gray-600">I agree to the <button type="button" data-policy="terms" class="text-accent underline">Terms &amp; Conditions</button> and understand delivery starts only after KYC verification and advance payment approval.</span>
+        </label>
+
+        <div id="coError" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-semibold"></div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <button id="coSubmitBtn" type="submit" class="flex-1 btn-primary py-2.5 rounded-lg text-sm font-semibold">Place Installment Order</button>
+          <a id="coWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 rounded-lg text-sm font-semibold border border-gray-300 text-gray-800 text-center hover:bg-gray-50">Order on WhatsApp</a>
         </div>
-      </div>
+      </form>
     </div>
   </div>
 
-  <script src="assets/config.js"></script>
-  <script src="assets/app.js"></script>
+  <!-- Policy / Information Modal -->
+  <div id="policyModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+        <h3 id="policyTitle" class="text-base font-bold text-gray-900">Information</h3>
+        <button id="closePolicyBtn" type="button" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="policyBody" class="mt-4 text-sm text-gray-700 leading-relaxed space-y-3"></div>
+    </div>
+  </div>
+
   <script>
-    (async function () {
-      const { sb, cfg, esc, fmtPkr, calcPlan, toast, loadSettings, applyBranding, getSession, getProfile, cleanWaPhone } = window.AG;
-      const CART_KEY = 'ag_portal_cart_v2';
-      let settings = await loadSettings();
-      applyBranding(settings);
-      document.getElementById('heroTitle').textContent = settings.hero_title;
-      document.getElementById('heroSubtitle').textContent = settings.hero_subtitle;
+  (function () {
+    const AG = window.AG;
+    const sb = AG.sb;
+    let settings = AG.DEFAULT_SETTINGS;
+    let products = [];
+    let activeCategory = 'All';
+    let currentProduct = null;
+    let selectedVariant = null;
+    let selectedTenure = 6;
+    let currentUser = null;
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem('ag_cart') || '[]'); } catch (e) { cart = []; }
 
-      let products = [];
-      let cart = [];
-      try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch (e) { cart = []; }
-      let activeCat = 'All';
-      let activeProd = null;
-      let pmTenure = (settings.tenures && settings.tenures[settings.tenures.length - 1]) || 12;
-      let pmAdv = Number(settings.min_advance_pct) || 20;
-      let currentSession = await getSession();
-      let currentProfile = currentSession ? await getProfile(currentSession.user.id) : null;
+    const SOCIAL_SVGS = {
+      facebook: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>',
+      instagram: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 3.675a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zm0 10.162a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm7.846-10.405a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0z"/></svg>',
+      youtube: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2C0 8.08 0 12 0 12s0 3.92.5 5.8a3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14C24 15.92 24 12 24 12s0-3.92-.5-5.8zM9.6 15.6V8.4l6.24 3.6-6.24 3.6z"/></svg>',
+      tiktok: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>',
+      whatsapp: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 13.99c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.2-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.66.78 1.95.92.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/></svg>'
+    };
 
-      if (currentSession) {
-        document.getElementById('navAccountLink').textContent = currentProfile?.full_name ? currentProfile.full_name.split(' ')[0] : 'My Account';
+    function saveCart() {
+      localStorage.setItem('ag_cart', JSON.stringify(cart));
+      updateCartBadge();
+    }
+
+    function updateCartBadge() {
+      document.getElementById('cartCount').textContent = String(cart.length);
+    }
+
+    function getProductGallery(p) {
+      const list = [];
+      if (p.image_url) list.push(p.image_url);
+      if (Array.isArray(p.gallery)) {
+        p.gallery.forEach((u) => { if (u && !list.includes(u)) list.push(u); });
       }
+      return list.length ? list : ['assets/logo-icon.png'];
+    }
 
-      function saveCart() {
-        try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
-        document.getElementById('cartCount').textContent = String(cart.length);
-      }
+    function getProductVariants(p) {
+      return Array.isArray(p.variants) ? p.variants.filter((v) => v && v.label) : [];
+    }
 
-      function renderCats() {
-        const wrap = document.getElementById('categoryTabs');
-        wrap.innerHTML = cfg.CATEGORIES.map((c) => {
-          const active = c === activeCat;
-          return `<button data-cat="${esc(c)}" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border ${active ? 'btn-primary border-transparent' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'}">${esc(c)}</button>`;
-        }).join('');
-        wrap.querySelectorAll('button').forEach((b) => {
-          b.addEventListener('click', () => { activeCat = b.dataset.cat; renderCats(); renderProducts(); });
+    function renderCategories() {
+      const cats = AG.cfg.CATEGORIES || ['All'];
+      const bar = document.getElementById('categoryBar');
+      bar.innerHTML = cats.map((c) => {
+        const active = c === activeCategory;
+        return `<button type="button" data-cat="${AG.esc(c)}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${active ? 'btn-primary border-transparent' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}">${AG.esc(c)}</button>`;
+      }).join('');
+      bar.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderCategories();
+          renderProducts();
         });
+      });
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const sort = document.getElementById('sortSelect').value;
+      let list = products.filter((p) => p.is_active !== false);
+      if (activeCategory !== 'All') list = list.filter((p) => p.category === activeCategory);
+      if (q) {
+        list = list.filter((p) =>
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.category || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q)
+        );
       }
+      if (sort === 'price_asc') list.sort((a, b) => Number(a.price) - Number(b.price));
+      else if (sort === 'price_desc') list.sort((a, b) => Number(b.price) - Number(a.price));
+      else list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
-      async function loadProducts() {
-        if (!sb) return;
-        const { data, error } = await sb.from('products').select('*').order('created_at', { ascending: false });
-        if (!error && Array.isArray(data)) products = data;
-        renderProducts();
+      document.getElementById('productCountText').textContent = `${list.length} product${list.length === 1 ? '' : 's'} available`;
+      const grid = document.getElementById('productGrid');
+      const empty = document.getElementById('emptyCatalog');
+      if (!list.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
       }
-
-      function renderProducts() {
-        const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
-        const sort = document.getElementById('sortSelect').value;
-        let list = products.filter((p) => (activeCat === 'All' || p.category === activeCat) && (!q || p.name.toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q)));
-        if (sort === 'low') list.sort((a, b) => Number(a.price) - Number(b.price));
-        if (sort === 'high') list.sort((a, b) => Number(b.price) - Number(a.price));
-
-        const grid = document.getElementById('catalogGrid');
-        if (!list.length) {
-          grid.innerHTML = `<div class="col-span-full card p-10 text-center text-sm text-gray-500">No products found yet. Add products from <a href="admin.html" class="text-accent underline">Admin Console</a>.</div>`;
-          return;
-        }
-        grid.innerHTML = list.map((p) => {
-          const plan = calcPlan(p.price, p.advance_pct ?? settings.min_advance_pct, p.markup_pct ?? settings.default_markup_pct, 12);
-          return `
-            <article class="card overflow-hidden flex flex-col hover:border-gray-300 transition">
-              <div class="aspect-[4/3] bg-gray-50 border-b border-gray-100 flex items-center justify-center overflow-hidden">
-                ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-contain p-2" loading="lazy" />` : `<div class="text-xs text-gray-400">No Image</div>`}
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map((p) => {
+        const img = getProductGallery(p)[0];
+        const advPct = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+        const mkPct = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+        const plan = AG.calcPlan(p.price, advPct, mkPct, 12);
+        const inStock = Number(p.stock ?? 1) > 0;
+        return `
+          <div class="prod-card card overflow-hidden flex flex-col hover:shadow-md transition cursor-pointer" data-pid="${AG.esc(p.id)}">
+            <div class="relative aspect-square bg-gray-50 flex items-center justify-center p-3 overflow-hidden">
+              <img src="${AG.esc(img)}" alt="${AG.esc(p.name)}" class="w-full h-full object-contain" loading="lazy" />
+              <button type="button" class="quick-view-btn absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-white/95 border border-gray-200 shadow text-[11px] font-semibold text-gray-900 flex items-center gap-1 whitespace-nowrap">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Quick View
+              </button>
+              ${!inStock ? '<span class="absolute top-2 left-2 badge badge-rejected">Out of Stock</span>' : ''}
+            </div>
+            <div class="p-3 flex flex-col flex-1">
+              <div class="text-[10px] font-medium text-gray-400 uppercase tracking-wide">${AG.esc(p.category || 'Product')}</div>
+              <div class="mt-1 text-xs sm:text-sm font-semibold text-gray-900 line-clamp-2 leading-snug">${AG.esc(p.name)}</div>
+              <div class="mt-auto pt-2.5">
+                <div class="text-sm font-extrabold text-gray-900">${AG.fmtPkr(plan.advanceAmt)} <span class="text-orange-600 font-semibold text-xs">Advance</span></div>
+                <div class="text-[11px] text-gray-500 mt-0.5">From ${AG.fmtPkr(plan.monthly)}/mo • Cash ${AG.fmtPkr(plan.cash)}</div>
               </div>
-              <div class="p-4 flex-1 flex flex-col gap-2">
-                <div class="flex items-center justify-between text-[11px] text-gray-500">
-                  <span>${esc(p.category)}</span>
-                  <span>${p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</span>
-                </div>
-                <h3 class="font-semibold text-sm text-gray-900 leading-snug">${esc(p.name)}</h3>
-                <div class="pt-1 flex items-end justify-between mt-auto">
-                  <div>
-                    <div class="text-[11px] text-gray-500">From</div>
-                    <div class="text-base font-bold text-accent">${fmtPkr(plan.monthly)}<span class="text-xs font-normal text-gray-500">/mo</span></div>
-                  </div>
-                  <div class="text-right">
-                    <div class="text-[11px] text-gray-500">Cash</div>
-                    <div class="text-xs font-semibold text-gray-800">${fmtPkr(p.price)}</div>
-                  </div>
-                </div>
-                <button data-open-prod="${esc(p.id)}" type="button" class="mt-2 w-full py-2 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-800 hover:bg-gray-50">View Plan &amp; Apply</button>
-              </div>
-            </article>`;
-        }).join('');
-        grid.querySelectorAll('[data-open-prod]').forEach((b) => {
-          b.addEventListener('click', () => openProductModal(b.dataset.openProd));
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-pid]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const prod = products.find((x) => String(x.id) === card.dataset.pid);
+          if (prod) openProductModal(prod);
         });
-      }
+      });
+    }
 
-      function openProductModal(id) {
-        const p = products.find((x) => x.id === id);
-        if (!p) return;
-        activeProd = p;
-        pmAdv = Math.max(10, Number(p.advance_pct ?? settings.min_advance_pct) || 20);
-        const tenures = Array.isArray(settings.tenures) && settings.tenures.length ? settings.tenures : [3, 6, 9, 12];
-        pmTenure = tenures.includes(12) ? 12 : tenures[tenures.length - 1];
+    function openProductModal(p) {
+      currentProduct = p;
+      const gallery = getProductGallery(p);
+      const variants = getProductVariants(p);
+      selectedVariant = variants.length ? variants[0] : null;
+      const tenures = Array.isArray(settings.tenures) && settings.tenures.length ? settings.tenures : [3, 6, 9, 12];
+      selectedTenure = tenures.includes(6) ? 6 : tenures[0];
 
-        document.getElementById('pmTitle').textContent = p.name;
-        document.getElementById('pmImg').src = p.image || '';
-        document.getElementById('pmBrand').textContent = p.brand || p.category;
-        document.getElementById('pmStock').textContent = p.stock > 0 ? p.stock + ' available' : 'Out of stock';
-        document.getElementById('pmSpecs').textContent = p.specs || '';
-        document.getElementById('pmCash').textContent = fmtPkr(p.price);
-        document.getElementById('pmAdvRange').value = pmAdv;
+      document.getElementById('pmCategory').textContent = p.category || 'Installment Plan';
+      document.getElementById('pmTitle').textContent = p.name;
+      document.getElementById('pmDesc').textContent = p.description || 'Verified genuine product available on easy monthly installments with official warranty.';
+      document.getElementById('pmMainImg').src = gallery[0];
 
-        const tWrap = document.getElementById('pmTenureBtns');
-        tWrap.innerHTML = tenures.map((t) => `<button type="button" data-ten="${t}" class="py-1.5 rounded-lg text-xs font-medium border ${t === pmTenure ? 'btn-primary border-transparent' : 'bg-white border-gray-300 text-gray-700'}">${t} mo</button>`).join('');
-        tWrap.querySelectorAll('button').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            pmTenure = Number(btn.dataset.ten);
-            tWrap.querySelectorAll('button').forEach((x) => {
-              const on = Number(x.dataset.ten) === pmTenure;
-              x.className = `py-1.5 rounded-lg text-xs font-medium border ${on ? 'btn-primary border-transparent' : 'bg-white border-gray-300 text-gray-700'}`;
-            });
-            updatePmCalc();
-          });
+      const thumbs = document.getElementById('pmThumbs');
+      thumbs.innerHTML = gallery.length > 1 ? gallery.map((url, idx) =>
+        `<button type="button" data-img="${AG.esc(url)}" class="w-14 h-14 rounded-lg border ${idx === 0 ? 'border-accent' : 'border-gray-200'} bg-gray-50 p-1 shrink-0 overflow-hidden"><img src="${AG.esc(url)}" class="w-full h-full object-contain" alt="thumb" /></button>`
+      ).join('') : '';
+      thumbs.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.getElementById('pmMainImg').src = b.dataset.img;
+          thumbs.querySelectorAll('button').forEach((x) => x.classList.remove('border-accent'));
+          b.classList.add('border-accent');
         });
-        updatePmCalc();
-        document.getElementById('productModal').classList.remove('hidden');
-      }
-
-      function updatePmCalc() {
-        if (!activeProd) return;
-        const plan = calcPlan(activeProd.price, pmAdv, activeProd.markup_pct ?? settings.default_markup_pct, pmTenure);
-        document.getElementById('pmAdvLabel').textContent = pmAdv + '%';
-        document.getElementById('pmOutAdv').textContent = fmtPkr(plan.advanceAmt);
-        document.getElementById('pmOutMonthly').textContent = fmtPkr(plan.monthly) + ' / mo';
-        document.getElementById('pmOutTotal').textContent = fmtPkr(plan.totalPayable);
-      }
-
-      document.getElementById('pmAdvRange').addEventListener('input', (e) => { pmAdv = Number(e.target.value); updatePmCalc(); });
-      document.getElementById('closePmBtn').addEventListener('click', () => document.getElementById('productModal').classList.add('hidden'));
-
-      function addActiveToCart(goCheckout) {
-        if (!activeProd) return;
-        const plan = calcPlan(activeProd.price, pmAdv, activeProd.markup_pct ?? settings.default_markup_pct, pmTenure);
-        cart.push({
-          cartId: 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          productId: activeProd.id,
-          name: activeProd.name,
-          cashPrice: plan.cash,
-          advanceAmt: plan.advanceAmt,
-          months: plan.months,
-          monthly: plan.monthly,
-          totalPayable: plan.totalPayable
-        });
-        saveCart();
-        document.getElementById('productModal').classList.add('hidden');
-        if (goCheckout) openCheckout();
-        else toast('Added to cart.', 'success');
-      }
-
-      document.getElementById('pmAddCartBtn').addEventListener('click', () => addActiveToCart(false));
-      document.getElementById('pmApplyNowBtn').addEventListener('click', () => addActiveToCart(true));
-
-      // Cart
-      function renderCart() {
-        const wrap = document.getElementById('cartItems');
-        if (!cart.length) {
-          wrap.innerHTML = `<div class="text-center text-xs text-gray-500 py-10">Your cart is empty.</div>`;
-        } else {
-          wrap.innerHTML = cart.map((item) => `
-            <div class="border border-gray-200 rounded-lg p-3 flex justify-between gap-3">
-              <div class="text-xs space-y-0.5">
-                <div class="font-semibold text-gray-900">${esc(item.name)}</div>
-                <div class="text-gray-500">${item.months} months • Advance ${fmtPkr(item.advanceAmt)}</div>
-                <div class="text-accent font-semibold">${fmtPkr(item.monthly)} / mo</div>
-              </div>
-              <button data-rm="${esc(item.cartId)}" type="button" class="text-gray-400 hover:text-red-600 self-start"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-            </div>`).join('');
-          wrap.querySelectorAll('[data-rm]').forEach((b) => {
-            b.addEventListener('click', () => { cart = cart.filter((x) => x.cartId !== b.dataset.rm); saveCart(); renderCart(); lucide.createIcons(); });
-          });
-        }
-        document.getElementById('cartTotalAdv').textContent = fmtPkr(cart.reduce((s, x) => s + x.advanceAmt, 0));
-        document.getElementById('cartTotalMo').textContent = fmtPkr(cart.reduce((s, x) => s + x.monthly, 0)) + ' / mo';
-      }
-
-      document.getElementById('openCartBtn').addEventListener('click', () => { renderCart(); document.getElementById('cartDrawer').classList.remove('hidden'); lucide.createIcons(); });
-      document.getElementById('closeCartBtn').addEventListener('click', () => document.getElementById('cartDrawer').classList.add('hidden'));
-      document.getElementById('proceedCheckoutBtn').addEventListener('click', () => {
-        if (!cart.length) return toast('Add a product first.');
-        document.getElementById('cartDrawer').classList.add('hidden');
-        openCheckout();
       });
 
-      // Calculator
-      function runCalc() {
-        const plan = calcPlan(document.getElementById('calcPrice').value, document.getElementById('calcAdv').value, document.getElementById('calcMk').value, document.getElementById('calcMonths').value);
-        document.getElementById('cOutAdv').textContent = fmtPkr(plan.advanceAmt);
-        document.getElementById('cOutMo').textContent = fmtPkr(plan.monthly) + ' / mo';
-        document.getElementById('cOutTot').textContent = fmtPkr(plan.totalPayable);
-      }
-      ['calcPrice', 'calcAdv', 'calcMk', 'calcMonths'].forEach((id) => document.getElementById(id).addEventListener('input', runCalc));
-      document.getElementById('openCalcBtn').addEventListener('click', () => { runCalc(); document.getElementById('calcModal').classList.remove('hidden'); });
-      document.getElementById('closeCalcBtn').addEventListener('click', () => document.getElementById('calcModal').classList.add('hidden'));
-
-      // Checkout
-      async function openCheckout() {
-        currentSession = await getSession();
-        document.getElementById('checkoutSuccess').classList.add('hidden');
-        if (!currentSession) {
-          document.getElementById('checkoutAuthPrompt').classList.remove('hidden');
-          document.getElementById('checkoutForm').classList.add('hidden');
-        } else {
-          document.getElementById('checkoutAuthPrompt').classList.add('hidden');
-          document.getElementById('checkoutForm').classList.remove('hidden');
-          currentProfile = await getProfile(currentSession.user.id);
-          if (currentProfile) {
-            document.getElementById('coName').value = currentProfile.full_name || '';
-            document.getElementById('coPhone').value = currentProfile.phone || '';
-            document.getElementById('coCnic').value = currentProfile.cnic || '';
-            document.getElementById('coAddress').value = currentProfile.address || '';
-          }
-          const cities = Array.isArray(settings.cities) && settings.cities.length ? settings.cities : [{ name: 'Chowk Azam', fee: 0 }];
-          document.getElementById('coCity').innerHTML = cities.map((c) => `<option value="${esc(c.name)}" data-fee="${Number(c.fee) || 0}">${esc(c.name)} ${Number(c.fee) > 0 ? '(+' + fmtPkr(c.fee) + ')' : '(Free)'}</option>`).join('');
-          if (currentProfile?.city) document.getElementById('coCity').value = currentProfile.city;
-          updateCoSummary();
-
-          const { data: kyc } = await sb.from('kyc_applications').select('status').eq('user_id', currentSession.user.id).maybeSingle();
-          const notice = document.getElementById('kycNotice');
-          if (!kyc) {
-            notice.className = 'rounded-lg p-3 text-xs border border-amber-200 bg-amber-50 text-amber-800';
-            notice.innerHTML = 'KYC not submitted yet. After placing this order, upload CNIC &amp; guarantor details in <a href="account.html?tab=kyc" class="underline font-semibold">My Account → KYC</a> for approval.';
-            notice.classList.remove('hidden');
-          } else if (kyc.status === 'approved') {
-            notice.className = 'rounded-lg p-3 text-xs border border-green-200 bg-green-50 text-green-800';
-            notice.textContent = 'Your KYC verification is approved. This order will go straight to Admin dispatch review.';
-            notice.classList.remove('hidden');
-          } else {
-            notice.className = 'rounded-lg p-3 text-xs border border-blue-200 bg-blue-50 text-blue-800';
-            notice.textContent = 'Current KYC status: ' + kyc.status.replace(/_/g, ' ').toUpperCase();
-            notice.classList.remove('hidden');
-          }
-        }
-        document.getElementById('checkoutModal').classList.remove('hidden');
-        lucide.createIcons();
+      const varWrap = document.getElementById('pmVariantsWrap');
+      const varList = document.getElementById('pmVariants');
+      if (variants.length) {
+        varWrap.classList.remove('hidden');
+        varList.innerHTML = variants.map((v, i) =>
+          `<button type="button" data-vi="${i}" class="px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${i === 0 ? 'border-accent text-accent bg-blue-50' : 'border-gray-200 text-gray-700 hover:bg-gray-50'}">${AG.esc(v.label)}</button>`
+        ).join('');
+        varList.querySelectorAll('button').forEach((b) => {
+          b.addEventListener('click', () => {
+            selectedVariant = variants[parseInt(b.dataset.vi, 10)];
+            varList.querySelectorAll('button').forEach((x) => x.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg border transition border-gray-200 text-gray-700 hover:bg-gray-50');
+            b.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg border transition border-accent text-accent bg-blue-50';
+            recalcModalPlan();
+          });
+        });
+      } else {
+        varWrap.classList.add('hidden');
+        varList.innerHTML = '';
       }
 
-      function updateCoSummary() {
-        const sel = document.getElementById('coCity').selectedOptions[0];
-        const fee = Number(sel?.dataset.fee || 0);
-        const adv = cart.reduce((s, x) => s + x.advanceAmt, 0);
-        const tot = cart.reduce((s, x) => s + x.totalPayable, 0);
-        document.getElementById('coDelFee').textContent = fmtPkr(fee);
-        document.getElementById('coAdvTotal').textContent = fmtPkr(adv);
-        document.getElementById('coGrandTotal').textContent = fmtPkr(tot + fee);
+      const slider = document.getElementById('pmAdvSlider');
+      const minAdv = Math.max(10, Math.min(70, Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20)));
+      slider.min = String(minAdv);
+      slider.value = String(minAdv);
+
+      const tWrap = document.getElementById('pmTenureBtns');
+      tWrap.innerHTML = tenures.map((m) =>
+        `<button type="button" data-m="${m}" class="py-1.5 text-xs font-semibold rounded-lg border transition ${m === selectedTenure ? 'btn-primary border-transparent' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}">${m} mo</button>`
+      ).join('');
+      tWrap.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedTenure = parseInt(b.dataset.m, 10);
+          tWrap.querySelectorAll('button').forEach((x) => {
+            const act = parseInt(x.dataset.m, 10) === selectedTenure;
+            x.className = `py-1.5 text-xs font-semibold rounded-lg border transition ${act ? 'btn-primary border-transparent' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`;
+          });
+          recalcModalPlan();
+        });
+      });
+
+      recalcModalPlan();
+      document.getElementById('productModal').classList.remove('hidden');
+
+      // Remember for "Welcome Back" mini card
+      const basePlan = AG.calcPlan(p.price, minAdv, p.markup_pct ?? settings.default_markup_pct ?? 20, 12);
+      try {
+        localStorage.setItem('ag_last_viewed', JSON.stringify({
+          id: p.id,
+          name: p.name,
+          image: gallery[0],
+          advance: basePlan.advanceAmt
+        }));
+      } catch (e) {}
+    }
+
+    function recalcModalPlan() {
+      if (!currentProduct) return;
+      const basePrice = (selectedVariant && Number(selectedVariant.price) > 0) ? Number(selectedVariant.price) : Number(currentProduct.price);
+      const advPct = Number(document.getElementById('pmAdvSlider').value || 20);
+      const mkPct = Number(currentProduct.markup_pct ?? settings.default_markup_pct ?? 20);
+      const plan = AG.calcPlan(basePrice, advPct, mkPct, selectedTenure);
+
+      document.getElementById('pmCashPrice').textContent = AG.fmtPkr(plan.cash);
+      document.getElementById('pmAdvPctLabel').textContent = advPct + '%';
+      document.getElementById('pmAdvAmt').textContent = AG.fmtPkr(plan.advanceAmt);
+      document.getElementById('pmPrincipal').textContent = AG.fmtPkr(plan.principal);
+      document.getElementById('pmMarkup').textContent = `${AG.fmtPkr(plan.markupAmt)} (${mkPct}%)`;
+      document.getElementById('pmMonthly').textContent = `${AG.fmtPkr(plan.monthly)} / mo`;
+      document.getElementById('pmTotal').textContent = AG.fmtPkr(plan.totalPayable);
+
+      const waPhone = AG.cleanWaPhone(settings.phone);
+      const label = selectedVariant ? `${currentProduct.name} (${selectedVariant.label})` : currentProduct.name;
+      const msg = `Assalam-o-Alaikum, I want details for ${label} on ${selectedTenure}-month installment plan (Advance: ${AG.fmtPkr(plan.advanceAmt)}, Monthly: ${AG.fmtPkr(plan.monthly)}).`;
+      document.getElementById('pmWaBtn').href = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function renderRecentCard() {
+      try {
+        const raw = localStorage.getItem('ag_last_viewed');
+        if (!raw || sessionStorage.getItem('ag_recent_closed') === '1') return;
+        const item = JSON.parse(raw);
+        if (!item || !item.id || !item.name) return;
+        document.getElementById('recentCardImg').src = item.image || 'assets/logo-icon.png';
+        document.getElementById('recentCardName').textContent = item.name;
+        document.getElementById('recentCardAdv').innerHTML = `${AG.fmtPkr(item.advance)} <span class="text-orange-600 font-semibold">Advance</span>`;
+        document.getElementById('recentCard').classList.remove('hidden');
+        document.getElementById('recentCardClick').onclick = () => {
+          const prod = products.find((p) => String(p.id) === String(item.id));
+          if (prod) openProductModal(prod);
+        };
+      } catch (e) {}
+    }
+
+    function renderCart() {
+      const wrap = document.getElementById('cartItems');
+      if (!cart.length) {
+        wrap.innerHTML = '<div class="text-center py-10 text-xs text-gray-500">Your cart is empty. Select a product to calculate your installment plan.</div>';
+        document.getElementById('cartAdvTotal').textContent = 'Rs. 0';
+        document.getElementById('cartMonthlyTotal').textContent = 'Rs. 0 / mo';
+        document.getElementById('openCheckoutBtn').disabled = true;
+        return;
       }
-      document.getElementById('coCity').addEventListener('change', updateCoSummary);
-      document.getElementById('closeCheckoutBtn').addEventListener('click', () => document.getElementById('checkoutModal').classList.add('hidden'));
-
-      document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!currentSession || !sb || !cart.length) return;
-        const btn = document.getElementById('coSubmitBtn');
-        btn.disabled = true;
-        btn.textContent = 'Submitting...';
-        try {
-          const sel = document.getElementById('coCity').selectedOptions[0];
-          const fee = Number(sel?.dataset.fee || 0);
-          const orderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
-          const subtotalCash = cart.reduce((s, x) => s + x.cashPrice, 0);
-          const totalAdvance = cart.reduce((s, x) => s + x.advanceAmt, 0);
-          const totalPayable = cart.reduce((s, x) => s + x.totalPayable, 0) + fee;
-          const monthlyAmount = cart.reduce((s, x) => s + x.monthly, 0);
-          const maxTenure = Math.max(...cart.map((x) => x.months));
-
-          const payload = {
-            id: orderId,
-            user_id: currentSession.user.id,
-            customer_name: document.getElementById('coName').value.trim(),
-            phone: document.getElementById('coPhone').value.trim(),
-            cnic: document.getElementById('coCnic').value.trim(),
-            city: document.getElementById('coCity').value,
-            address: document.getElementById('coAddress').value.trim(),
-            notes: document.getElementById('coNotes').value.trim(),
-            items: cart,
-            delivery_fee: fee,
-            subtotal_cash: subtotalCash,
-            total_advance: totalAdvance,
-            total_payable: totalPayable,
-            monthly_amount: monthlyAmount,
-            tenure_months: maxTenure,
-            agreement_accepted: true,
-            status: 'Pending'
-          };
-          const { error } = await sb.from('orders').insert(payload);
-          if (error) throw error;
-
-          // Update profile details for convenience
-          await sb.from('profiles').update({
-            full_name: payload.customer_name,
-            phone: payload.phone,
-            cnic: payload.cnic,
-            city: payload.city,
-            address: payload.address
-          }).eq('id', currentSession.user.id);
-
-          const waText = `Assalam-o-Alaikum! New Installment Order: ${orderId}\nName: ${payload.customer_name}\nCity: ${payload.city}\nItems: ${cart.map((x) => x.name).join(', ')}\nAdvance: ${fmtPkr(totalAdvance)}\nMonthly: ${fmtPkr(monthlyAmount)} (${maxTenure} mo)`;
-          document.getElementById('succOrderId').textContent = orderId;
-          document.getElementById('succWaBtn').href = `https://wa.me/${cleanWaPhone(settings.phone)}?text=${encodeURIComponent(waText)}`;
-          cart = [];
+      document.getElementById('openCheckoutBtn').disabled = false;
+      let advSum = 0;
+      let moSum = 0;
+      wrap.innerHTML = cart.map((item, i) => {
+        advSum += Number(item.advanceAmt) || 0;
+        moSum += Number(item.monthly) || 0;
+        return `
+          <div class="p-3 rounded-xl border border-gray-200 flex gap-3 items-start bg-white">
+            <img src="${AG.esc(item.image || 'assets/logo-icon.png')}" class="w-14 h-14 rounded-lg object-contain bg-gray-50 border border-gray-100 p-1 shrink-0" alt="" />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold text-gray-900 truncate">${AG.esc(item.name)}</div>
+              ${item.variant ? `<div class="text-[11px] text-gray-500">${AG.esc(item.variant)}</div>` : ''}
+              <div class="text-[11px] text-gray-600 mt-1">Advance: <b>${AG.fmtPkr(item.advanceAmt)}</b> • ${item.months} mo</div>
+              <div class="text-xs font-bold text-accent">${AG.fmtPkr(item.monthly)} / mo</div>
+            </div>
+            <button type="button" data-rm="${i}" class="text-gray-400 hover:text-red-600 p-1" title="Remove">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cartAdvTotal').textContent = AG.fmtPkr(advSum);
+      document.getElementById('cartMonthlyTotal').textContent = AG.fmtPkr(moSum) + ' / mo';
+      wrap.querySelectorAll('[data-rm]').forEach((b) => {
+        b.addEventListener('click', () => {
+          cart.splice(parseInt(b.dataset.rm, 10), 1);
           saveCart();
-          document.getElementById('checkoutForm').classList.add('hidden');
-          document.getElementById('checkoutSuccess').classList.remove('hidden');
-          toast('Order submitted!', 'success');
-        } catch (err) {
-          toast('Error: ' + (err.message || 'Could not submit order'), 'error');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = 'Submit Installment Order';
-        }
+          renderCart();
+        });
       });
+    }
 
-      document.getElementById('searchInput').addEventListener('input', renderProducts);
-      document.getElementById('sortSelect').addEventListener('change', renderProducts);
+    function updateCheckoutSummary() {
+      const citySel = document.getElementById('coCity');
+      const cities = Array.isArray(settings.cities) && settings.cities.length ? settings.cities : AG.DEFAULT_SETTINGS.cities;
+      const found = cities.find((c) => c.name === citySel.value) || { fee: 0 };
+      const advSum = cart.reduce((s, i) => s + (Number(i.advanceAmt) || 0), 0);
+      const moSum = cart.reduce((s, i) => s + (Number(i.monthly) || 0), 0);
+      document.getElementById('coAdvTotal').textContent = AG.fmtPkr(advSum);
+      document.getElementById('coDeliveryFee').textContent = Number(found.fee) === 0 ? 'Free' : AG.fmtPkr(found.fee);
+      document.getElementById('coMonthlyTotal').textContent = AG.fmtPkr(moSum) + ' / mo';
+      document.getElementById('coScheduleHint').textContent = settings.delivery_schedule || '';
 
-      // Realtime catalog updates
-      if (sb) {
-        sb.channel('storefront_live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => loadProducts())
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'store_settings' }, async () => {
-            settings = await loadSettings();
-            applyBranding(settings);
-          })
-          .subscribe();
+      const waPhone = AG.cleanWaPhone(settings.phone);
+      const summary = cart.map((i) => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''} - ${i.months}mo, Adv ${AG.fmtPkr(i.advanceAmt)}, ${AG.fmtPkr(i.monthly)}/mo`).join('; ');
+      document.getElementById('coWaBtn').href = `https://wa.me/${waPhone}?text=${encodeURIComponent('Assalam-o-Alaikum, I want to confirm this installment order: ' + summary + '. City: ' + citySel.value)}`;
+    }
+
+    function renderFooterSocials() {
+      const wrap = document.getElementById('socialLinksBar');
+      const links = settings.social_links || {};
+      const entries = ['facebook', 'instagram', 'youtube', 'tiktok', 'whatsapp'];
+      const waFallback = `https://wa.me/${AG.cleanWaPhone(settings.phone)}`;
+      wrap.innerHTML = entries.map((k) => {
+        const href = (links[k] && links[k].trim()) ? links[k].trim() : (k === 'whatsapp' ? waFallback : '');
+        if (!href) return '';
+        return `<a href="${AG.esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${AG.esc(k)}" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:text-accent hover:border-accent transition">${SOCIAL_SVGS[k]}</a>`;
+      }).join('');
+    }
+
+    function openPolicy(key) {
+      const pMap = {
+        about: {
+          title: 'About Al Ghadeer Installments',
+          html: `<p><b>Al Ghadeer Installments</b> is a service of <b>Al Ghadeer Digital Services (SMC-Private) Limited</b>, headquartered in ${AG.esc(settings.address)}.</p><p>We offer genuine smartphones, laptops, home appliances, motorcycles, and solar systems on transparent monthly installment plans with fixed schedules and verified customer onboarding.</p>`
+        },
+        faqs: {
+          title: 'Frequently Asked Questions',
+          html: `<p><b>Who can apply?</b><br/>Pakistani citizens aged 18+ with a valid CNIC, verifiable phone number, proof of income, and two local guarantors.</p><p><b>When will my order be delivered?</b><br/>${AG.esc(settings.delivery_schedule)}</p><p><b>How do I pay my advance or monthly installment?</b><br/>${AG.esc(settings.payment_instructions)} — then upload your payment screenshot inside My Account.</p>`
+        },
+        contact: {
+          title: 'Contact Customer Support',
+          html: `<p><b>Phone / WhatsApp:</b> ${AG.esc(settings.phone)}</p><p><b>Email:</b> ${AG.esc(settings.email)}</p><p><b>Office Address:</b> ${AG.esc(settings.address)}</p><p>Support hours: Monday to Saturday, 9:00 AM – 8:00 PM PKT.</p>`
+        },
+        visit: {
+          title: 'Visit Our Office',
+          html: `<p>You are welcome to visit us for product inspection, document verification, or local pickup:</p><p class="p-3 bg-gray-50 border border-gray-200 rounded-lg font-medium">${AG.esc(settings.address)}</p><p>Call or WhatsApp <b>${AG.esc(settings.phone)}</b> before visiting to confirm stock availability.</p>`
+        },
+        verification: {
+          title: 'KYC Verification Process',
+          html: `<ol class="list-decimal pl-5 space-y-1.5"><li>Create your account on <b>My Account</b> using Email OTP or password.</li><li>Submit your CNIC front &amp; back, selfie with CNIC, utility bill, income details, and 2 guarantor contacts.</li><li>Our verification team reviews your submission (usually within 24–48 working hours).</li><li>Once approved, pay your advance amount and upload the proof to confirm dispatch.</li></ol>`
+        },
+        delivery: {
+          title: 'Delivery Schedule & Policy',
+          html: `<p>${AG.esc(settings.delivery_schedule)}</p><p>Local Chowk Azam and Layyah customers may also opt for free self-pickup from our office after approval. Nationwide orders are dispatched via trusted courier with tracking.</p>`
+        },
+        agreement: {
+          title: 'Installment Agreement Summary',
+          html: `<p>Every approved order generates a printable installment agreement detailing cash price, advance paid, markup, remaining balance, and fixed monthly due dates. Customers may view and print their active agreement anytime inside <b>My Account → My Installments</b>.</p>`
+        },
+        terms: {
+          title: 'Terms & Conditions',
+          html: `<ul class="list-disc pl-5 space-y-1.5"><li>Installment approval is subject to KYC verification and advance payment confirmation.</li><li>Monthly installments are due on the scheduled date each month.</li><li>Ownership transfers completely once the final installment is cleared.</li><li>Defaulted payments may result in late recovery follow-ups with the customer and guarantors.</li></ul>`
+        },
+        refund: {
+          title: 'Refund & Returns Policy',
+          html: `<p>If a product arrives damaged or defective, report it within 48 hours of delivery with unboxing photos/video for inspection and replacement under official warranty. Advance refunds on cancelled pre-dispatch orders are processed within 5–7 working days.</p>`
+        },
+        privacy: {
+          title: 'CNIC & Data Privacy Policy',
+          html: `<p>All CNIC images, selfies, utility bills, and payment screenshots are stored in <b>private encrypted cloud storage</b> accessible strictly to authorized verification staff via expiring signed links. We never publish, sell, or share customer identity documents with unauthorized third parties.</p>`
+        }
+      };
+      const item = pMap[key];
+      if (!item) return;
+      document.getElementById('policyTitle').textContent = item.title;
+      document.getElementById('policyBody').innerHTML = item.html;
+      document.getElementById('policyModal').classList.remove('hidden');
+    }
+
+    async function init() {
+      settings = await AG.loadSettings();
+      AG.applyBranding(settings);
+
+      document.getElementById('heroTitle').textContent = settings.hero_title || AG.DEFAULT_SETTINGS.hero_title;
+      document.getElementById('heroSubtitle').textContent = settings.hero_subtitle || AG.DEFAULT_SETTINGS.hero_subtitle;
+      const waPhone = AG.cleanWaPhone(settings.phone);
+      document.getElementById('waFloatBtn').href = `https://wa.me/${waPhone}?text=${encodeURIComponent('Assalam-o-Alaikum, I need help with Al Ghadeer Installments.')}`;
+      document.getElementById('footerPhoneLink').href = `tel:+${waPhone}`;
+      document.getElementById('footerEmailLink').href = `mailto:${settings.email}`;
+      renderFooterSocials();
+      renderCategories();
+      updateCartBadge();
+
+      // City options
+      const cities = Array.isArray(settings.cities) && settings.cities.length ? settings.cities : AG.DEFAULT_SETTINGS.cities;
+      document.getElementById('coCity').innerHTML = cities.map((c) =>
+        `<option value="${AG.esc(c.name)}">${AG.esc(c.name)} (${Number(c.fee) === 0 ? 'Free' : AG.fmtPkr(c.fee)})</option>`
+      ).join('');
+
+      // Check auth
+      currentUser = (await AG.getSession())?.user || null;
+      if (currentUser) {
+        document.getElementById('accountNavLabel').textContent = 'My Portal';
+        const prof = await AG.getProfile(currentUser.id);
+        if (prof) {
+          document.getElementById('coName').value = prof.full_name || '';
+          document.getElementById('coPhone').value = prof.phone || '';
+        }
       }
 
+      // Fetch products
+      if (sb) {
+        const { data, error } = await sb.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) products = data;
+      }
+      renderProducts();
+      renderRecentCard();
+    }
+
+    // Event bindings
+    document.getElementById('searchInput').addEventListener('input', renderProducts);
+    document.getElementById('sortSelect').addEventListener('change', renderProducts);
+    document.getElementById('pmAdvSlider').addEventListener('input', recalcModalPlan);
+    document.getElementById('closeProductModal').addEventListener('click', () => document.getElementById('productModal').classList.add('hidden'));
+    document.getElementById('productModal').addEventListener('click', (e) => { if (e.target.id === 'productModal') e.currentTarget.classList.add('hidden'); });
+
+    document.getElementById('pmAddCartBtn').addEventListener('click', () => {
+      if (!currentProduct) return;
+      const basePrice = (selectedVariant && Number(selectedVariant.price) > 0) ? Number(selectedVariant.price) : Number(currentProduct.price);
+      const advPct = Number(document.getElementById('pmAdvSlider').value || 20);
+      const mkPct = Number(currentProduct.markup_pct ?? settings.default_markup_pct ?? 20);
+      const plan = AG.calcPlan(basePrice, advPct, mkPct, selectedTenure);
+      cart.push({
+        product_id: currentProduct.id,
+        name: currentProduct.name,
+        variant: selectedVariant ? selectedVariant.label : '',
+        image: getProductGallery(currentProduct)[0],
+        price: plan.cash,
+        advancePct: plan.advancePct,
+        markupPct: plan.markupPct,
+        months: plan.months,
+        advanceAmt: plan.advanceAmt,
+        monthly: plan.monthly,
+        totalPayable: plan.totalPayable
+      });
       saveCart();
-      renderCats();
-      await loadProducts();
-      lucide.createIcons();
-    })();
+      document.getElementById('productModal').classList.add('hidden');
+      AG.toast('Added to cart', 'success');
+    });
+
+    document.getElementById('openCartBtn').addEventListener('click', () => {
+      renderCart();
+      document.getElementById('cartDrawer').classList.remove('hidden');
+    });
+    document.getElementById('closeCartBtn').addEventListener('click', () => document.getElementById('cartDrawer').classList.add('hidden'));
+    document.getElementById('cartDrawer').addEventListener('click', (e) => { if (e.target.id === 'cartDrawer') e.currentTarget.classList.add('hidden'); });
+
+    document.getElementById('openCheckoutBtn').addEventListener('click', () => {
+      document.getElementById('cartDrawer').classList.add('hidden');
+      document.getElementById('checkoutAuthNotice').classList.toggle('hidden', !!currentUser);
+      document.getElementById('coSubmitBtn').disabled = !currentUser;
+      document.getElementById('coError').classList.add('hidden');
+      updateCheckoutSummary();
+      document.getElementById('checkoutModal').classList.remove('hidden');
+    });
+    document.getElementById('closeCheckoutBtn').addEventListener('click', () => document.getElementById('checkoutModal').classList.add('hidden'));
+    document.getElementById('coCity').addEventListener('change', updateCheckoutSummary);
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('coError');
+      errEl.classList.add('hidden');
+      if (!currentUser) {
+        errEl.textContent = 'Please sign in on My Account first.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!cart.length) return;
+      const btn = document.getElementById('coSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      try {
+        const cities = Array.isArray(settings.cities) && settings.cities.length ? settings.cities : AG.DEFAULT_SETTINGS.cities;
+        const cityName = document.getElementById('coCity').value;
+        const fee = Number((cities.find((c) => c.name === cityName) || {}).fee || 0);
+        const totalAdv = cart.reduce((s, i) => s + Number(i.advanceAmt || 0), 0);
+        const totalPay = cart.reduce((s, i) => s + Number(i.totalPayable || 0), 0);
+        const first = cart[0];
+
+        const { error } = await sb.from('orders').insert({
+          user_id: currentUser.id,
+          customer_name: document.getElementById('coName').value.trim(),
+          customer_phone: document.getElementById('coPhone').value.trim(),
+          city: cityName,
+          address: document.getElementById('coAddress').value.trim(),
+          notes: document.getElementById('coNotes').value.trim(),
+          items: cart,
+          delivery_fee: fee,
+          advance_amount: totalAdv,
+          monthly_amount: cart.reduce((s, i) => s + Number(i.monthly || 0), 0),
+          tenure_months: first.months || 6,
+          total_amount: totalPay + fee,
+          status: 'pending'
+        });
+        if (error) throw error;
+        cart = [];
+        saveCart();
+        document.getElementById('checkoutModal').classList.add('hidden');
+        AG.toast('Order placed! Complete KYC & upload advance proof in My Account.', 'success');
+        setTimeout(() => { window.location.href = 'account.html'; }, 1000);
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not place order. Please try again.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Place Installment Order';
+      }
+    });
+
+    document.getElementById('recentCardClose').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('recentCard').classList.add('hidden');
+      sessionStorage.setItem('ag_recent_closed', '1');
+    });
+
+    document.querySelectorAll('[data-policy]').forEach((btn) => {
+      btn.addEventListener('click', () => openPolicy(btn.dataset.policy));
+    });
+    document.getElementById('closePolicyBtn').addEventListener('click', () => document.getElementById('policyModal').classList.add('hidden'));
+    document.getElementById('policyModal').addEventListener('click', (e) => { if (e.target.id === 'policyModal') e.currentTarget.classList.add('hidden'); });
+
+    init();
+  })();
   </script>
 </body>
 </html>

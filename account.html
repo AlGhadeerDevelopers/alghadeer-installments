@@ -3,632 +3,690 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Account &amp; KYC Verification — Al Ghadeer Installments</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>My Account — Al Ghadeer Installments</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Header -->
+  <!-- Header (Zero Admin Links) -->
   <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <a href="index.html" class="flex items-center gap-2.5">
-        <span data-logo-text class="w-9 h-9 rounded-lg btn-primary flex items-center justify-center font-bold text-sm">AG</span>
-        <span data-store-name class="font-bold text-sm sm:text-base text-gray-900">Al Ghadeer Installments</span>
+        <img data-brand-logo src="assets/logo-icon.png" alt="Al Ghadeer Installments" class="w-9 h-9 rounded-lg object-contain border border-gray-100 bg-white" />
+        <div class="leading-tight">
+          <div data-store-name class="text-sm font-bold text-gray-900">Al Ghadeer Installments</div>
+          <div class="text-[11px] text-gray-500">Customer Portal</div>
+        </div>
       </a>
       <div class="flex items-center gap-2">
-        <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-100">Store</a>
-        <a href="admin.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-500 hover:bg-gray-100">Admin</a>
-        <button id="signOutBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">Sign Out</button>
+        <a href="index.html" class="px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50">Back to Store</a>
+        <button id="signOutBtn" type="button" class="hidden px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50">Sign Out</button>
       </div>
     </div>
   </header>
 
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
 
-    <!-- Auth Section (shown when logged out) -->
-    <section id="authSection" class="max-w-md mx-auto card p-6 space-y-5">
-      <div class="text-center space-y-1">
-        <h1 class="text-xl font-bold text-gray-900">Customer Account</h1>
-        <p class="text-xs text-gray-500">Sign in to verify KYC, track orders, and manage monthly installments.</p>
+    <!-- AUTH VIEW -->
+    <section id="authSection" class="max-w-md mx-auto card p-6 sm:p-8">
+      <div class="text-center mb-5">
+        <img src="assets/logo-full.png" alt="Al Ghadeer Installments" class="h-20 mx-auto object-contain mb-3" />
+        <h1 class="text-lg font-bold text-gray-900">Customer Sign In</h1>
+        <p class="text-xs text-gray-500 mt-1">Manage your KYC verification, orders, and monthly installments.</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-lg text-xs font-medium">
-        <button id="modeOtpBtn" type="button" class="py-1.5 rounded-md bg-white text-gray-900 shadow-sm">Email OTP Code</button>
-        <button id="modePwBtn" type="button" class="py-1.5 rounded-md text-gray-600">Password Login</button>
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-3 gap-1 p-1 bg-gray-100 rounded-lg text-xs font-semibold mb-4">
+        <button type="button" data-auth-tab="password" class="py-1.5 rounded-md bg-white shadow text-gray-900">Password</button>
+        <button type="button" data-auth-tab="signup" class="py-1.5 rounded-md text-gray-600">Sign Up</button>
+        <button type="button" data-auth-tab="otp" class="py-1.5 rounded-md text-gray-600">Email OTP</button>
       </div>
 
-      <!-- Email OTP Form -->
-      <div id="otpAuthBox" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Email Address</label>
-          <input id="otpEmail" type="email" placeholder="you@example.com" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-        </div>
-        <button id="sendOtpBtn" type="button" class="w-full btn-primary py-2.5 rounded-lg text-sm font-medium">Send Verification Code</button>
+      <div id="authError" class="hidden mb-3 p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-bold text-red-700"></div>
+      <div id="authSuccess" class="hidden mb-3 p-3 rounded-lg bg-green-50 border border-green-200 text-xs font-semibold text-green-800"></div>
 
-        <div id="verifyOtpWrap" class="hidden pt-3 border-t border-gray-200 space-y-3">
-          <p class="text-xs text-gray-600">Enter the 6-digit code sent to your email (or click the login link inside the email).</p>
-          <input id="otpCode" type="text" inputmode="numeric" maxlength="8" placeholder="6-digit code" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm tracking-widest text-center ring-accent" />
-          <button id="verifyOtpBtn" type="button" class="w-full btn-primary py-2.5 rounded-lg text-sm font-medium">Verify &amp; Sign In</button>
-        </div>
-      </div>
-
-      <!-- Email + Password Form -->
-      <form id="pwAuthForm" class="hidden space-y-3">
+      <!-- Password Login Form -->
+      <form id="loginForm" class="space-y-3 text-xs">
         <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Email Address</label>
-          <input id="pwEmail" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+          <label class="block font-semibold text-gray-700 mb-1">Email Address</label>
+          <input id="loginEmail" type="email" required placeholder="you@example.com" class="w-full px-3 py-2.5 border border-gray-200 rounded-lg ring-accent" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Password</label>
-          <input id="pwPass" type="password" required minlength="6" placeholder="Min 6 characters" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-semibold text-gray-700">Password</label>
+            <button id="showForgotBtn" type="button" class="text-accent hover:underline font-medium">Forgot password?</button>
+          </div>
+          <div class="relative">
+            <input id="loginPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3 py-2.5 pr-10 border border-gray-200 rounded-lg ring-accent" />
+            <button type="button" data-toggle-pw="loginPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700" aria-label="Show password">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="pwSignInBtn" type="submit" class="btn-primary py-2.5 rounded-lg text-sm font-medium">Sign In</button>
-          <button id="pwSignUpBtn" type="button" class="py-2.5 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-800 hover:bg-gray-50">Create Account</button>
-        </div>
+        <button id="loginSubmitBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Sign In</button>
       </form>
-      <p id="authMsg" class="text-xs text-center text-gray-500 min-h-[1rem]"></p>
+
+      <!-- Sign Up Form -->
+      <form id="signupForm" class="hidden space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Full Name</label>
+          <input id="suName" type="text" required placeholder="Your full name as on CNIC" class="w-full px-3 py-2.5 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Email Address</label>
+          <input id="suEmail" type="email" required placeholder="you@example.com" class="w-full px-3 py-2.5 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Password (min 6 characters)</label>
+          <div class="relative">
+            <input id="suPassword" type="password" required minlength="6" placeholder="Create a password" class="w-full px-3 py-2.5 pr-10 border border-gray-200 rounded-lg ring-accent" />
+            <button type="button" data-toggle-pw="suPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700" aria-label="Show password">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button id="suSubmitBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Create Account</button>
+      </form>
+
+      <!-- 6-Digit Email OTP Form -->
+      <div id="otpFormWrap" class="hidden space-y-3 text-xs">
+        <form id="otpSendForm" class="space-y-3">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Email Address</label>
+            <input id="otpEmail" type="email" required placeholder="you@example.com" class="w-full px-3 py-2.5 border border-gray-200 rounded-lg ring-accent" />
+          </div>
+          <button id="otpSendBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Send 6-Digit Code</button>
+        </form>
+        <form id="otpVerifyForm" class="hidden space-y-3 pt-2 border-t border-gray-100">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Enter 6-Digit Code from Email</label>
+            <input id="otpCode" type="text" inputmode="numeric" maxlength="6" required placeholder="123456" class="w-full px-3 py-2.5 border border-gray-200 rounded-lg ring-accent text-center text-base font-bold tracking-[0.4em]" />
+          </div>
+          <button id="otpVerifyBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Verify &amp; Sign In</button>
+        </form>
+      </div>
+
+      <!-- Forgot Password Form -->
+      <form id="forgotForm" class="hidden space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Enter your registered email</label>
+          <input id="forgotEmail" type="email" required placeholder="you@example.com" class="w-full px-3 py-2.5 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <button id="forgotSubmitBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Send Reset Link</button>
+        <button id="backToLoginBtn" type="button" class="w-full py-2 text-gray-600 hover:text-gray-900 font-medium">Back to Sign In</button>
+      </form>
     </section>
 
-    <!-- Authenticated Dashboard -->
-    <section id="dashSection" class="hidden space-y-5">
-      <div class="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <!-- LOGGED-IN PORTAL VIEW -->
+    <section id="portalSection" class="hidden space-y-5">
+      <div class="card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2">
-            <h1 id="dashWelcome" class="text-lg font-bold text-gray-900">Welcome</h1>
-            <span id="dashKycBadge"></span>
-          </div>
-          <p id="dashEmail" class="text-xs text-gray-500 mt-0.5"></p>
+          <h1 id="welcomeName" class="text-lg font-bold text-gray-900">Welcome</h1>
+          <p id="welcomeEmail" class="text-xs text-gray-500"></p>
         </div>
-        <div class="flex items-center gap-2 text-xs font-medium">
-          <button data-tab="orders" class="acc-tab px-3 py-1.5 rounded-lg btn-primary">My Installments</button>
-          <button data-tab="kyc" class="acc-tab px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700">KYC Verification</button>
-          <button data-tab="profile" class="acc-tab px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700">Profile</button>
-        </div>
+        <div id="kycTopBadge"></div>
       </div>
 
-      <!-- Tab: My Installments / Orders -->
-      <div id="tab-orders" class="space-y-4">
-        <div id="myOrdersWrap" class="space-y-4"></div>
+      <!-- Portal Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button type="button" data-ptab="orders" class="px-4 py-2 text-xs font-semibold rounded-lg btn-primary shrink-0">My Installments</button>
+        <button type="button" data-ptab="kyc" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">KYC Verification</button>
+        <button type="button" data-ptab="profile" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Profile</button>
       </div>
 
-      <!-- Tab: KYC Verification Form -->
-      <div id="tab-kyc" class="hidden">
-        <div id="kycStatusBanner" class="hidden rounded-xl border p-4 mb-4 text-sm"></div>
-        <form id="kycForm" class="card p-5 sm:p-6 space-y-6">
-          <div>
-            <h2 class="text-base font-semibold text-gray-900">Personal &amp; Income Details</h2>
-            <p class="text-xs text-gray-500 mt-0.5">All documents are stored in a private encrypted bucket visible only to you and verified Admin.</p>
-          </div>
+      <!-- Tab: My Installments -->
+      <div id="ptab-orders" class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
+          <b>Payment Instructions:</b> <span data-payment-info>JazzCash / EasyPaisa: 0328-7892826 (Al Ghadeer Digital Services)</span>
+        </div>
+        <div id="myOrdersList" class="space-y-4"></div>
+      </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">Full Name (as per CNIC) *</label>
-              <input id="kycFullName" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">Father / Husband Name *</label>
-              <input id="kycFather" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">CNIC Number *</label>
-              <input id="kycCnic" type="text" required placeholder="32201-1234567-1" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">Active Phone / WhatsApp *</label>
-              <input id="kycPhone" type="text" required placeholder="03XX-XXXXXXX" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">City *</label>
-              <input id="kycCity" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">Occupation / Business *</label>
-              <input id="kycOccupation" type="text" required placeholder="Shopkeeper, Teacher, Salaried..." class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">Approx Monthly Income (PKR) *</label>
-              <input id="kycIncome" type="number" min="0" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-gray-700 mb-1">Complete Home / Office Address *</label>
-              <input id="kycAddress" type="text" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-          </div>
+      <!-- Tab: KYC Verification -->
+      <div id="ptab-kyc" class="hidden card p-5 sm:p-6">
+        <div id="kycStatusBanner" class="mb-4"></div>
+        <h2 class="text-base font-bold text-gray-900">Identity &amp; Guarantor Verification (KYC)</h2>
+        <p class="text-xs text-gray-500 mt-0.5 mb-4">Your documents are uploaded to private encrypted cloud storage and visible only to authorized verification staff.</p>
 
-          <div class="pt-4 border-t border-gray-200 space-y-3">
-            <h3 class="text-sm font-semibold text-gray-900">Private Verification Documents (JPG / PNG)</h3>
+        <form id="kycForm" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div><label class="block font-semibold text-gray-700 mb-1">Full Name (as on CNIC)</label><input id="kycName" required class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+            <div><label class="block font-semibold text-gray-700 mb-1">CNIC Number</label><input id="kycCnic" required placeholder="32203-1234567-1" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+            <div><label class="block font-semibold text-gray-700 mb-1">Phone / WhatsApp</label><input id="kycPhone" required placeholder="03xx-xxxxxxx" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+            <div><label class="block font-semibold text-gray-700 mb-1">City</label><input id="kycCity" required placeholder="Chowk Azam" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+            <div><label class="block font-semibold text-gray-700 mb-1">Occupation / Source of Income</label><input id="kycOccupation" required placeholder="Job / Business" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+            <div><label class="block font-semibold text-gray-700 mb-1">Monthly Income (PKR)</label><input id="kycIncome" type="number" required placeholder="50000" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+          </div>
+          <div><label class="block font-semibold text-gray-700 mb-1">Current Residential Address</label><textarea id="kycAddress" required rows="2" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent"></textarea></div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <h3 class="text-sm font-bold text-gray-900 mb-2">Guarantor 1</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <label class="border border-dashed border-gray-300 rounded-lg p-3 text-xs cursor-pointer hover:bg-gray-50 block">
-                <div class="font-semibold text-gray-800">1. CNIC Front *</div>
-                <div id="lblCnicFront" class="text-[11px] text-gray-500 mt-1">Click to upload photo</div>
-                <input id="fileCnicFront" type="file" accept="image/*" class="hidden" />
+              <input id="g1Name" required placeholder="Full Name" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <input id="g1Phone" required placeholder="Phone Number" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <input id="g1Cnic" required placeholder="CNIC Number" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <input id="g1Relation" required placeholder="Relation (Brother/Friend)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <h3 class="text-sm font-bold text-gray-900 mb-2">Guarantor 2</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <input id="g2Name" required placeholder="Full Name" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <input id="g2Phone" required placeholder="Phone Number" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <input id="g2Cnic" required placeholder="CNIC Number" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <input id="g2Relation" required placeholder="Relation" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <h3 class="text-sm font-bold text-gray-900 mb-2">Private Document Uploads (JPG/PNG)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <label class="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 cursor-pointer hover:bg-gray-100">
+                <div class="font-semibold text-gray-800 mb-1">CNIC Front</div>
+                <input id="fileCnicFront" type="file" accept="image/*" class="w-full text-[11px]" />
               </label>
-              <label class="border border-dashed border-gray-300 rounded-lg p-3 text-xs cursor-pointer hover:bg-gray-50 block">
-                <div class="font-semibold text-gray-800">2. CNIC Back *</div>
-                <div id="lblCnicBack" class="text-[11px] text-gray-500 mt-1">Click to upload photo</div>
-                <input id="fileCnicBack" type="file" accept="image/*" class="hidden" />
+              <label class="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 cursor-pointer hover:bg-gray-100">
+                <div class="font-semibold text-gray-800 mb-1">CNIC Back</div>
+                <input id="fileCnicBack" type="file" accept="image/*" class="w-full text-[11px]" />
               </label>
-              <label class="border border-dashed border-gray-300 rounded-lg p-3 text-xs cursor-pointer hover:bg-gray-50 block">
-                <div class="font-semibold text-gray-800">3. Live Selfie *</div>
-                <div id="lblSelfie" class="text-[11px] text-gray-500 mt-1">Click to upload / camera</div>
-                <input id="fileSelfie" type="file" accept="image/*" capture="user" class="hidden" />
+              <label class="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 cursor-pointer hover:bg-gray-100">
+                <div class="font-semibold text-gray-800 mb-1">Selfie with CNIC</div>
+                <input id="fileSelfie" type="file" accept="image/*" class="w-full text-[11px]" />
               </label>
-              <label class="border border-dashed border-gray-300 rounded-lg p-3 text-xs cursor-pointer hover:bg-gray-50 block">
-                <div class="font-semibold text-gray-800">4. Utility Bill / Income Proof</div>
-                <div id="lblIncome" class="text-[11px] text-gray-500 mt-1">Bill, salary slip, card</div>
-                <input id="fileIncome" type="file" accept="image/*" class="hidden" />
+              <label class="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 cursor-pointer hover:bg-gray-100">
+                <div class="font-semibold text-gray-800 mb-1">Utility Bill</div>
+                <input id="fileBill" type="file" accept="image/*" class="w-full text-[11px]" />
               </label>
             </div>
           </div>
 
-          <div class="pt-4 border-t border-gray-200 space-y-3">
-            <h3 class="text-sm font-semibold text-gray-900">2 Guarantors (Zamin Details)</h3>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div class="p-3.5 rounded-lg bg-gray-50 border border-gray-200 space-y-2.5">
-                <div class="text-xs font-semibold text-gray-800">Guarantor 1 *</div>
-                <div class="grid grid-cols-2 gap-2">
-                  <input id="g1Name" type="text" required placeholder="Full Name" class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                  <input id="g1Rel" type="text" required placeholder="Relation (Brother, Friend...)" class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                  <input id="g1Phone" type="text" required placeholder="Phone 03XX-..." class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                  <input id="g1Cnic" type="text" required placeholder="CNIC XXXXX-..." class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                </div>
-              </div>
-              <div class="p-3.5 rounded-lg bg-gray-50 border border-gray-200 space-y-2.5">
-                <div class="text-xs font-semibold text-gray-800">Guarantor 2 *</div>
-                <div class="grid grid-cols-2 gap-2">
-                  <input id="g2Name" type="text" required placeholder="Full Name" class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                  <input id="g2Rel" type="text" required placeholder="Relation" class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                  <input id="g2Phone" type="text" required placeholder="Phone 03XX-..." class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                  <input id="g2Cnic" type="text" required placeholder="CNIC XXXXX-..." class="px-2.5 py-2 rounded-lg border border-gray-300 bg-white text-xs ring-accent" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex justify-end pt-2">
-            <button id="submitKycBtn" type="submit" class="btn-primary px-5 py-2.5 rounded-lg text-sm font-medium">Submit KYC for Verification</button>
-          </div>
+          <div id="kycError" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold"></div>
+          <button id="kycSubmitBtn" type="submit" class="btn-primary px-6 py-2.5 rounded-lg text-sm font-semibold">Submit KYC for Verification</button>
         </form>
       </div>
 
       <!-- Tab: Profile -->
-      <div id="tab-profile" class="hidden">
-        <form id="profileForm" class="card p-5 max-w-xl space-y-3.5">
-          <h2 class="text-base font-semibold text-gray-900">Profile Details</h2>
-          <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">Full Name</label>
-            <input id="profName" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">Phone</label>
-              <input id="profPhone" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">City</label>
-              <input id="profCity" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">Address</label>
-            <input id="profAddress" type="text" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-          </div>
-          <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Save Profile</button>
+      <div id="ptab-profile" class="hidden card p-5 sm:p-6 max-w-lg">
+        <h2 class="text-base font-bold text-gray-900 mb-4">Profile Settings</h2>
+        <form id="profileForm" class="space-y-3 text-xs">
+          <div><label class="block font-semibold text-gray-700 mb-1">Email</label><input id="profEmail" disabled class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-lg text-gray-500" /></div>
+          <div><label class="block font-semibold text-gray-700 mb-1">Full Name</label><input id="profName" required class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+          <div><label class="block font-semibold text-gray-700 mb-1">Phone</label><input id="profPhone" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+          <button id="profSaveBtn" type="submit" class="btn-primary px-5 py-2 rounded-lg text-sm font-semibold">Save Profile</button>
         </form>
       </div>
     </section>
   </main>
 
   <!-- Upload Payment Proof Modal -->
-  <div id="proofModal" class="hidden fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center">
-    <form id="proofForm" class="card w-full max-w-md p-5 space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h3 class="font-semibold text-gray-900">Submit Payment Proof</h3>
-        <button id="closeProofBtn" type="button" class="p-1 rounded text-gray-500 hover:bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+  <div id="proofModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-md p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+        <h3 class="text-base font-bold text-gray-900">Upload Payment Proof</h3>
+        <button id="closeProofBtn" type="button" class="p-1 rounded-lg hover:bg-gray-100 text-gray-500">✕</button>
       </div>
-      <div class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900" data-payment-info></div>
-      <input id="proofOrderId" type="hidden" />
-      <input id="proofScheduleId" type="hidden" />
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Amount (PKR) *</label>
-          <input id="proofAmount" type="number" required class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Method *</label>
-          <select id="proofMethod" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white ring-accent">
-            <option>JazzCash</option>
-            <option>EasyPaisa</option>
-            <option>Bank Transfer</option>
-            <option>Cash at Office</option>
-          </select>
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-700 mb-1">Transaction ID / Reference *</label>
-        <input id="proofTrx" type="text" required placeholder="e.g. 08472910384" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm ring-accent" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-700 mb-1">Payment Screenshot *</label>
-        <input id="proofFile" type="file" accept="image/*" required class="w-full text-xs text-gray-600" />
-      </div>
-      <button id="submitProofBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-medium">Upload &amp; Submit Proof</button>
-    </form>
-  </div>
-
-  <!-- Printable Agreement Modal -->
-  <div id="printModal" class="hidden fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center overflow-y-auto">
-    <div class="bg-white rounded-xl max-w-2xl w-full p-6 space-y-4 my-auto">
-      <div id="printArea" class="space-y-4 text-sm text-gray-800"></div>
-      <div class="flex justify-end gap-2 no-print pt-3 border-t border-gray-200">
-        <button id="closePrintBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-medium">Close</button>
-        <button onclick="window.print()" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-medium">Print / Save PDF</button>
-      </div>
+      <div class="mt-3 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900" data-payment-info></div>
+      <form id="proofForm" class="mt-3 space-y-3 text-xs">
+        <input type="hidden" id="proofOrderId" />
+        <input type="hidden" id="proofScheduleId" />
+        <div><label class="block font-semibold text-gray-700 mb-1">Amount Paid (PKR)</label><input id="proofAmount" type="number" required class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+        <div><label class="block font-semibold text-gray-700 mb-1">Transaction / Reference ID</label><input id="proofRef" required placeholder="TID / Ref #" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+        <div><label class="block font-semibold text-gray-700 mb-1">Screenshot / Receipt</label><input id="proofFile" type="file" accept="image/*" required class="w-full text-[11px]" /></div>
+        <div id="proofError" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold"></div>
+        <button id="proofSubmitBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Submit Proof</button>
+      </form>
     </div>
   </div>
 
-  <script src="assets/config.js"></script>
-  <script src="assets/app.js"></script>
+  <!-- Printable Agreement Container -->
+  <div id="printArea" class="hidden"></div>
+
   <script>
-    (async function () {
-      const { sb, cfg, esc, fmtPkr, fmtDate, toast, uploadPrivateDoc, loadSettings, applyBranding, getSession, getProfile, statusBadge, isOverdue } = window.AG;
-      const settings = await loadSettings();
-      applyBranding(settings);
+  (function () {
+    const AG = window.AG;
+    const sb = AG.sb;
+    let settings = AG.DEFAULT_SETTINGS;
+    let user = null;
+    let myKyc = null;
+    let myOrders = [];
+    let mySchedules = [];
 
-      let session = null;
-      let profile = null;
-      let existingKyc = null;
-      const kycFiles = { front: null, back: null, selfie: null, income: null };
+    function showAuthMsg(msg, type = 'error') {
+      const err = document.getElementById('authError');
+      const ok = document.getElementById('authSuccess');
+      err.classList.add('hidden');
+      ok.classList.add('hidden');
+      if (!msg) return;
+      if (type === 'error') { err.textContent = msg; err.classList.remove('hidden'); }
+      else { ok.textContent = msg; ok.classList.remove('hidden'); }
+    }
 
-      // Auth mode switch
-      document.getElementById('modeOtpBtn').addEventListener('click', () => {
-        document.getElementById('otpAuthBox').classList.remove('hidden');
-        document.getElementById('pwAuthForm').classList.add('hidden');
-        document.getElementById('modeOtpBtn').className = 'py-1.5 rounded-md bg-white text-gray-900 shadow-sm';
-        document.getElementById('modePwBtn').className = 'py-1.5 rounded-md text-gray-600';
+    function switchAuthTab(tab) {
+      showAuthMsg('');
+      document.getElementById('loginForm').classList.toggle('hidden', tab !== 'password');
+      document.getElementById('signupForm').classList.toggle('hidden', tab !== 'signup');
+      document.getElementById('otpFormWrap').classList.toggle('hidden', tab !== 'otp');
+      document.getElementById('forgotForm').classList.toggle('hidden', tab !== 'forgot');
+      document.querySelectorAll('[data-auth-tab]').forEach((b) => {
+        const act = b.dataset.authTab === tab;
+        b.className = `py-1.5 rounded-md ${act ? 'bg-white shadow text-gray-900' : 'text-gray-600'}`;
       });
-      document.getElementById('modePwBtn').addEventListener('click', () => {
-        document.getElementById('otpAuthBox').classList.add('hidden');
-        document.getElementById('pwAuthForm').classList.remove('hidden');
-        document.getElementById('modePwBtn').className = 'py-1.5 rounded-md bg-white text-gray-900 shadow-sm';
-        document.getElementById('modeOtpBtn').className = 'py-1.5 rounded-md text-gray-600';
-      });
+    }
 
-      const authMsg = document.getElementById('authMsg');
-      document.getElementById('sendOtpBtn').addEventListener('click', async () => {
-        const email = document.getElementById('otpEmail').value.trim();
-        if (!email) return toast('Enter your email first.');
-        authMsg.textContent = 'Sending code...';
-        const { error } = await sb.auth.signInWithOtp({ email });
-        if (error) { authMsg.textContent = error.message; return; }
-        authMsg.textContent = 'Verification code sent! Check inbox & spam.';
-        document.getElementById('verifyOtpWrap').classList.remove('hidden');
+    function switchPortalTab(tab) {
+      ['orders', 'kyc', 'profile'].forEach((t) => {
+        document.getElementById('ptab-' + t).classList.toggle('hidden', t !== tab);
       });
-
-      document.getElementById('verifyOtpBtn').addEventListener('click', async () => {
-        const email = document.getElementById('otpEmail').value.trim();
-        const token = document.getElementById('otpCode').value.trim();
-        if (!email || !token) return;
-        const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-        if (error) { authMsg.textContent = error.message; return; }
-        await boot();
+      document.querySelectorAll('[data-ptab]').forEach((b) => {
+        const act = b.dataset.ptab === tab;
+        b.className = `px-4 py-2 text-xs font-semibold rounded-lg shrink-0 ${act ? 'btn-primary' : 'bg-white border border-gray-200 text-gray-700'}`;
       });
+    }
 
-      document.getElementById('pwAuthForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('pwEmail').value.trim();
-        const password = document.getElementById('pwPass').value;
+    async function loadPortalData() {
+      const prof = await AG.getProfile(user.id);
+      document.getElementById('welcomeName').textContent = 'Welcome, ' + (prof?.full_name || user.email.split('@')[0]);
+      document.getElementById('welcomeEmail').textContent = user.email;
+      document.getElementById('profEmail').value = user.email;
+      document.getElementById('profName').value = prof?.full_name || '';
+      document.getElementById('profPhone').value = prof?.phone || '';
+
+      const { data: kyc } = await sb.from('kyc_applications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      myKyc = kyc || null;
+      renderKyc();
+
+      const { data: orders } = await sb.from('orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+      myOrders = orders || [];
+      if (myOrders.length) {
+        const { data: sch } = await sb.from('installment_schedules').select('*').in('order_id', myOrders.map((o) => o.id)).order('installment_no', { ascending: true });
+        mySchedules = sch || [];
+      } else {
+        mySchedules = [];
+      }
+      renderOrders();
+    }
+
+    function renderKyc() {
+      const top = document.getElementById('kycTopBadge');
+      const banner = document.getElementById('kycStatusBanner');
+      if (!myKyc) {
+        top.innerHTML = AG.statusBadge('not submitted');
+        banner.innerHTML = '<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">Please complete your KYC form below to unlock installment approval and delivery.</div>';
+        return;
+      }
+      top.innerHTML = AG.statusBadge('KYC: ' + myKyc.status);
+      banner.innerHTML = `<div class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs flex flex-wrap items-center justify-between gap-2"><div>Current Status: ${AG.statusBadge(myKyc.status)}</div>${myKyc.admin_note ? `<div class="text-gray-700">Note: <b>${AG.esc(myKyc.admin_note)}</b></div>` : ''}</div>`;
+      document.getElementById('kycName').value = myKyc.full_name || '';
+      document.getElementById('kycCnic').value = myKyc.cnic || '';
+      document.getElementById('kycPhone').value = myKyc.phone || '';
+      document.getElementById('kycCity').value = myKyc.city || '';
+      document.getElementById('kycOccupation').value = myKyc.occupation || '';
+      document.getElementById('kycIncome').value = myKyc.monthly_income || '';
+      document.getElementById('kycAddress').value = myKyc.address || '';
+      const g1 = myKyc.guarantor_1 || {};
+      const g2 = myKyc.guarantor_2 || {};
+      document.getElementById('g1Name').value = g1.name || '';
+      document.getElementById('g1Phone').value = g1.phone || '';
+      document.getElementById('g1Cnic').value = g1.cnic || '';
+      document.getElementById('g1Relation').value = g1.relation || '';
+      document.getElementById('g2Name').value = g2.name || '';
+      document.getElementById('g2Phone').value = g2.phone || '';
+      document.getElementById('g2Cnic').value = g2.cnic || '';
+      document.getElementById('g2Relation').value = g2.relation || '';
+    }
+
+    function renderOrders() {
+      const wrap = document.getElementById('myOrdersList');
+      if (!myOrders.length) {
+        wrap.innerHTML = '<div class="card p-8 text-center text-xs text-gray-500">You have not placed any installment orders yet. <a href="index.html" class="text-accent font-semibold underline">Browse plans</a></div>';
+        return;
+      }
+      wrap.innerHTML = myOrders.map((o) => {
+        const sch = mySchedules.filter((s) => s.order_id === o.id);
+        const itemsText = Array.isArray(o.items) ? o.items.map((i) => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''}`).join(', ') : 'Order Items';
+        return `
+          <div class="card p-5 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="text-xs text-gray-500">Order • ${AG.fmtDate(o.created_at)}</div>
+                <div class="text-sm font-bold text-gray-900 mt-0.5">${AG.esc(itemsText)}</div>
+                <div class="text-xs text-gray-600 mt-1">Advance: <b>${AG.fmtPkr(o.advance_amount)}</b> • Monthly: <b>${AG.fmtPkr(o.monthly_amount)}</b> • Tenure: ${o.tenure_months} mo</div>
+              </div>
+              <div class="flex items-center gap-2">
+                ${AG.statusBadge(o.status)}
+                <button type="button" data-print="${AG.esc(o.id)}" class="px-2.5 py-1 text-[11px] font-semibold border border-gray-200 rounded-lg hover:bg-gray-50">Print Agreement</button>
+                <button type="button" data-proof-adv="${AG.esc(o.id)}" data-amt="${o.advance_amount}" class="px-2.5 py-1 text-[11px] font-semibold btn-primary rounded-lg">Upload Advance Proof</button>
+              </div>
+            </div>
+            ${sch.length ? `
+              <div class="overflow-x-auto border border-gray-100 rounded-lg">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-gray-50 text-gray-600">
+                    <tr><th class="p-2.5">#</th><th class="p-2.5">Due Date</th><th class="p-2.5">Amount</th><th class="p-2.5">Status</th><th class="p-2.5 text-right">Action</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    ${sch.map((s) => {
+                      const ov = AG.isOverdue(s);
+                      return `<tr>
+                        <td class="p-2.5 font-medium">${s.installment_no}</td>
+                        <td class="p-2.5">${AG.fmtDate(s.due_date)}</td>
+                        <td class="p-2.5 font-semibold">${AG.fmtPkr(s.amount)}</td>
+                        <td class="p-2.5">${AG.statusBadge(ov ? 'overdue' : s.status)}</td>
+                        <td class="p-2.5 text-right">${s.status !== 'paid' ? `<button type="button" data-proof-sch="${AG.esc(s.id)}" data-oid="${AG.esc(o.id)}" data-amt="${s.amount}" class="text-accent font-semibold hover:underline">Upload Proof</button>` : '—'}</td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : '<div class="text-[11px] text-gray-500">Monthly schedule will appear here once your order and KYC are approved.</div>'}
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-proof-adv]').forEach((b) => {
+        b.addEventListener('click', () => openProofModal(b.dataset.proofAdv, '', b.dataset.amt));
+      });
+      wrap.querySelectorAll('[data-proof-sch]').forEach((b) => {
+        b.addEventListener('click', () => openProofModal(b.dataset.oid, b.dataset.proofSch, b.dataset.amt));
+      });
+      wrap.querySelectorAll('[data-print]').forEach((b) => {
+        b.addEventListener('click', () => printAgreement(b.dataset.print));
+      });
+    }
+
+    function openProofModal(orderId, scheduleId, amount) {
+      document.getElementById('proofOrderId').value = orderId;
+      document.getElementById('proofScheduleId').value = scheduleId || '';
+      document.getElementById('proofAmount').value = Math.round(Number(amount) || 0);
+      document.getElementById('proofRef').value = '';
+      document.getElementById('proofFile').value = '';
+      document.getElementById('proofError').classList.add('hidden');
+      document.getElementById('proofModal').classList.remove('hidden');
+    }
+
+    function printAgreement(orderId) {
+      const o = myOrders.find((x) => x.id === orderId);
+      if (!o) return;
+      const sch = mySchedules.filter((s) => s.order_id === o.id);
+      const itemsText = Array.isArray(o.items) ? o.items.map((i) => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''}`).join(', ') : '';
+      const area = document.getElementById('printArea');
+      area.innerHTML = `
+        <div style="font-family:Inter,sans-serif;color:#111827;max-width:750px;margin:0 auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:12px;margin-bottom:16px;">
+            <img src="assets/logo-full.png" alt="Al Ghadeer Installments" style="height:60px;" />
+            <div style="text-align:right;font-size:12px;">
+              <div style="font-weight:700;font-size:14px;">Installment Agreement</div>
+              <div>Date: ${AG.fmtDate(o.created_at)}</div>
+              <div>Status: ${AG.esc(o.status)}</div>
+            </div>
+          </div>
+          <p style="font-size:12px;margin:4px 0;"><b>Customer:</b> ${AG.esc(o.customer_name)} | <b>Phone:</b> ${AG.esc(o.customer_phone)} | <b>City:</b> ${AG.esc(o.city)}</p>
+          <p style="font-size:12px;margin:4px 0 12px;"><b>Address:</b> ${AG.esc(o.address)}</p>
+          <p style="font-size:12px;margin:4px 0;"><b>Product(s):</b> ${AG.esc(itemsText)}</p>
+          <p style="font-size:12px;margin:4px 0 14px;"><b>Advance:</b> ${AG.fmtPkr(o.advance_amount)} | <b>Delivery:</b> ${AG.fmtPkr(o.delivery_fee)} | <b>Monthly:</b> ${AG.fmtPkr(o.monthly_amount)} x ${o.tenure_months} mo | <b>Total:</b> ${AG.fmtPkr(o.total_amount)}</p>
+          ${sch.length ? `<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;">
+            <thead><tr style="background:#f3f4f6;"><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">#</th><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">Due Date</th><th style="border:1px solid #d1d5db;padding:6px;text-align:right;">Amount</th><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">Status</th></tr></thead>
+            <tbody>${sch.map((s) => `<tr><td style="border:1px solid #d1d5db;padding:6px;">${s.installment_no}</td><td style="border:1px solid #d1d5db;padding:6px;">${AG.fmtDate(s.due_date)}</td><td style="border:1px solid #d1d5db;padding:6px;text-align:right;">${AG.fmtPkr(s.amount)}</td><td style="border:1px solid #d1d5db;padding:6px;">${AG.esc(s.status)}</td></tr>`).join('')}</tbody>
+          </table>` : ''}
+          <div style="display:flex;justify-content:space-between;margin-top:40px;font-size:11px;">
+            <div style="border-top:1px solid #111827;padding-top:4px;width:200px;">Customer Signature</div>
+            <div style="border-top:1px solid #111827;padding-top:4px;width:220px;text-align:right;">Al Ghadeer Installments</div>
+          </div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
+    }
+
+    async function checkAuth() {
+      const session = await AG.getSession();
+      user = session?.user || null;
+      document.getElementById('authSection').classList.toggle('hidden', !!user);
+      document.getElementById('portalSection').classList.toggle('hidden', !user);
+      document.getElementById('signOutBtn').classList.toggle('hidden', !user);
+      if (user) await loadPortalData();
+    }
+
+    // Password visibility toggles
+    document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.dataset.togglePw);
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    document.querySelectorAll('[data-auth-tab]').forEach((b) => b.addEventListener('click', () => switchAuthTab(b.dataset.authTab)));
+    document.getElementById('showForgotBtn').addEventListener('click', () => switchAuthTab('forgot'));
+    document.getElementById('backToLoginBtn').addEventListener('click', () => switchAuthTab('password'));
+    document.querySelectorAll('[data-ptab]').forEach((b) => b.addEventListener('click', () => switchPortalTab(b.dataset.ptab)));
+
+    // Login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthMsg('');
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (password.length < 6) { showAuthMsg('Password must be at least 6 characters long.'); return; }
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
         const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) { authMsg.textContent = error.message; return; }
-        await boot();
-      });
-
-      document.getElementById('pwSignUpBtn').addEventListener('click', async () => {
-        const email = document.getElementById('pwEmail').value.trim();
-        const password = document.getElementById('pwPass').value;
-        if (!email || password.length < 6) { authMsg.textContent = 'Enter email and min 6-char password.'; return; }
-        const { error } = await sb.auth.signUp({ email, password });
-        if (error) { authMsg.textContent = error.message; return; }
-        authMsg.textContent = 'Account created! Verify email if required, then sign in.';
-        await boot();
-      });
-
-      document.getElementById('signOutBtn').addEventListener('click', async () => {
-        await sb.auth.signOut();
-        location.reload();
-      });
-
-      // Tabs
-      function switchTab(name) {
-        ['orders', 'kyc', 'profile'].forEach((t) => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
-        document.querySelectorAll('.acc-tab').forEach((b) => {
-          const on = b.dataset.tab === name;
-          b.className = `acc-tab px-3 py-1.5 rounded-lg ${on ? 'btn-primary' : 'border border-gray-300 bg-white text-gray-700'}`;
-        });
+        if (error) throw error;
+        await checkAuth();
+      } catch (err) {
+        showAuthMsg(err.message || 'Invalid email or password.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In';
       }
-      document.querySelectorAll('.acc-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    });
 
-      // File pickers
-      [['fileCnicFront', 'lblCnicFront', 'front'], ['fileCnicBack', 'lblCnicBack', 'back'], ['fileSelfie', 'lblSelfie', 'selfie'], ['fileIncome', 'lblIncome', 'income']].forEach(([inp, lbl, key]) => {
-        document.getElementById(inp).addEventListener('change', (e) => {
-          const f = e.target.files[0];
-          if (!f) return;
-          kycFiles[key] = f;
-          document.getElementById(lbl).textContent = 'Selected: ' + f.name;
-          document.getElementById(lbl).className = 'text-[11px] text-green-700 font-medium mt-1 truncate';
-        });
-      });
-
-      async function loadKyc() {
-        const { data } = await sb.from('kyc_applications').select('*').eq('user_id', session.user.id).maybeSingle();
-        existingKyc = data;
-        document.getElementById('dashKycBadge').innerHTML = data ? statusBadge('KYC: ' + data.status) : statusBadge('KYC Not Submitted');
-        const banner = document.getElementById('kycStatusBanner');
-        if (data) {
-          banner.classList.remove('hidden');
-          const cls = data.status === 'approved' ? 'border-green-200 bg-green-50 text-green-800'
-            : data.status === 'rejected' ? 'border-red-200 bg-red-50 text-red-800'
-            : 'border-blue-200 bg-blue-50 text-blue-800';
-          banner.className = `rounded-xl border p-4 mb-4 text-xs ${cls}`;
-          banner.innerHTML = `<strong>Status: ${esc(data.status.toUpperCase())}</strong>${data.admin_notes ? ` — Admin Note: ${esc(data.admin_notes)}` : ''}`;
-
-          document.getElementById('kycFullName').value = data.full_name || '';
-          document.getElementById('kycFather').value = data.father_name || '';
-          document.getElementById('kycCnic').value = data.cnic_number || '';
-          document.getElementById('kycPhone').value = data.phone || '';
-          document.getElementById('kycCity').value = data.city || '';
-          document.getElementById('kycOccupation').value = data.occupation || '';
-          document.getElementById('kycIncome').value = data.monthly_income || '';
-          document.getElementById('kycAddress').value = data.address || '';
-          document.getElementById('g1Name').value = data.guarantor1_name || '';
-          document.getElementById('g1Rel').value = data.guarantor1_relation || '';
-          document.getElementById('g1Phone').value = data.guarantor1_phone || '';
-          document.getElementById('g1Cnic').value = data.guarantor1_cnic || '';
-          document.getElementById('g2Name').value = data.guarantor2_name || '';
-          document.getElementById('g2Rel').value = data.guarantor2_relation || '';
-          document.getElementById('g2Phone').value = data.guarantor2_phone || '';
-          document.getElementById('g2Cnic').value = data.guarantor2_cnic || '';
-          if (data.cnic_front_path) document.getElementById('lblCnicFront').textContent = 'Uploaded ✓';
-          if (data.cnic_back_path) document.getElementById('lblCnicBack').textContent = 'Uploaded ✓';
-          if (data.selfie_path) document.getElementById('lblSelfie').textContent = 'Uploaded ✓';
-          if (data.income_proof_path) document.getElementById('lblIncome').textContent = 'Uploaded ✓';
-        } else {
-          banner.classList.add('hidden');
-        }
+    // Sign Up
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthMsg('');
+      const name = document.getElementById('suName').value.trim();
+      const email = document.getElementById('suEmail').value.trim();
+      const password = document.getElementById('suPassword').value;
+      if (password.length < 6) { showAuthMsg('Password must be at least 6 characters long.'); return; }
+      const btn = document.getElementById('suSubmitBtn');
+      btn.disabled = true; btn.textContent = 'Creating account...';
+      try {
+        const { error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name } } });
+        if (error) throw error;
+        showAuthMsg('Account created! Check your email to confirm, or sign in with Email OTP.', 'success');
+      } catch (err) {
+        showAuthMsg(err.message || 'Could not create account.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Create Account';
       }
+    });
 
-      document.getElementById('kycForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('submitKycBtn');
-        if (!existingKyc && (!kycFiles.front || !kycFiles.back || !kycFiles.selfie)) {
-          return toast('Please upload CNIC Front, CNIC Back, and Selfie.', 'error');
-        }
-        btn.disabled = true;
-        btn.textContent = 'Uploading private docs...';
-        try {
-          const frontPath = kycFiles.front ? await uploadPrivateDoc(cfg.BUCKETS.kyc, session.user.id, kycFiles.front, 'cnic_front') : (existingKyc?.cnic_front_path || '');
-          const backPath = kycFiles.back ? await uploadPrivateDoc(cfg.BUCKETS.kyc, session.user.id, kycFiles.back, 'cnic_back') : (existingKyc?.cnic_back_path || '');
-          const selfiePath = kycFiles.selfie ? await uploadPrivateDoc(cfg.BUCKETS.kyc, session.user.id, kycFiles.selfie, 'selfie') : (existingKyc?.selfie_path || '');
-          const incomePath = kycFiles.income ? await uploadPrivateDoc(cfg.BUCKETS.kyc, session.user.id, kycFiles.income, 'income_proof') : (existingKyc?.income_proof_path || '');
-
-          const row = {
-            user_id: session.user.id,
-            full_name: document.getElementById('kycFullName').value.trim(),
-            father_name: document.getElementById('kycFather').value.trim(),
-            cnic_number: document.getElementById('kycCnic').value.trim(),
-            phone: document.getElementById('kycPhone').value.trim(),
-            city: document.getElementById('kycCity').value.trim(),
-            occupation: document.getElementById('kycOccupation').value.trim(),
-            monthly_income: Number(document.getElementById('kycIncome').value) || 0,
-            address: document.getElementById('kycAddress').value.trim(),
-            cnic_front_path: frontPath,
-            cnic_back_path: backPath,
-            selfie_path: selfiePath,
-            income_proof_path: incomePath,
-            guarantor1_name: document.getElementById('g1Name').value.trim(),
-            guarantor1_relation: document.getElementById('g1Rel').value.trim(),
-            guarantor1_phone: document.getElementById('g1Phone').value.trim(),
-            guarantor1_cnic: document.getElementById('g1Cnic').value.trim(),
-            guarantor2_name: document.getElementById('g2Name').value.trim(),
-            guarantor2_relation: document.getElementById('g2Rel').value.trim(),
-            guarantor2_phone: document.getElementById('g2Phone').value.trim(),
-            guarantor2_cnic: document.getElementById('g2Cnic').value.trim(),
-            status: 'pending',
-            updated_at: new Date().toISOString()
-          };
-          const { error } = await sb.from('kyc_applications').upsert(row, { onConflict: 'user_id' });
-          if (error) throw error;
-          toast('KYC submitted securely for Admin review!', 'success');
-          await loadKyc();
-        } catch (err) {
-          toast('Upload error: ' + (err.message || 'Check kyc-docs bucket'), 'error');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = 'Submit KYC for Verification';
-        }
-      });
-
-      async function loadMyOrders() {
-        const wrap = document.getElementById('myOrdersWrap');
-        const { data: orders } = await sb.from('orders').select('*').eq('user_id', session.user.id).order('created_at', { ascending: false });
-        const { data: scheds } = await sb.from('installment_schedules').select('*').eq('user_id', session.user.id).order('installment_no', { ascending: true });
-
-        if (!orders || !orders.length) {
-          wrap.innerHTML = `<div class="card p-10 text-center text-sm text-gray-500">You have no installment orders yet. <a href="index.html#catalog" class="text-accent underline">Browse products</a>.</div>`;
-          return;
-        }
-
-        wrap.innerHTML = orders.map((o) => {
-          const mySched = (scheds || []).filter((s) => s.order_id === o.id);
-          const itemsTxt = (o.items || []).map((i) => i.name).join(', ');
-          return `
-            <div class="card p-5 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-gray-900">${esc(o.id)}</span>
-                    ${statusBadge(o.status)}
-                  </div>
-                  <div class="text-xs text-gray-500 mt-0.5">${esc(itemsTxt)} • Placed ${fmtDate(o.created_at)}</div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button data-print="${esc(o.id)}" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium hover:bg-gray-50">Print Agreement</button>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-gray-50 border border-gray-200 rounded-lg p-3">
-                <div><div class="text-gray-500">Advance</div><div class="font-semibold">${fmtPkr(o.total_advance)}</div></div>
-                <div><div class="text-gray-500">Monthly</div><div class="font-semibold text-accent">${fmtPkr(o.monthly_amount)}</div></div>
-                <div><div class="text-gray-500">Total Payable</div><div class="font-semibold">${fmtPkr(o.total_payable)}</div></div>
-                <div><div class="text-gray-500">City</div><div class="font-semibold">${esc(o.city)}</div></div>
-              </div>
-              ${mySched.length ? `
-                <div class="overflow-x-auto">
-                  <table class="w-full text-xs">
-                    <thead><tr class="text-left text-gray-500 border-b border-gray-200">
-                      <th class="py-2">#</th><th class="py-2">Due Date</th><th class="py-2">Amount</th><th class="py-2">Status</th><th class="py-2 text-right">Action</th>
-                    </tr></thead>
-                    <tbody class="divide-y divide-gray-100">
-                      ${mySched.map((s) => {
-                        const over = isOverdue(s);
-                        return `<tr>
-                          <td class="py-2 font-medium">${s.installment_no}</td>
-                          <td class="py-2">${fmtDate(s.due_date)}</td>
-                          <td class="py-2 font-semibold">${fmtPkr(s.amount)}</td>
-                          <td class="py-2">${over ? statusBadge('overdue') : statusBadge(s.status)}</td>
-                          <td class="py-2 text-right">${s.status === 'paid' ? '<span class="text-green-700 font-medium">Paid ✓</span>' : `<button data-pay-ord="${esc(o.id)}" data-pay-sch="${esc(s.id)}" data-pay-amt="${s.amount}" class="px-2.5 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 font-medium">Pay / Proof</button>`}</td>
-                        </tr>`;
-                      }).join('')}
-                    </tbody>
-                  </table>
-                </div>` : `<div class="text-xs text-gray-500">Monthly schedule will appear here once Admin approves your KYC and order.</div>`}
-            </div>`;
-        }).join('');
-
-        wrap.querySelectorAll('[data-pay-sch]').forEach((b) => {
-          b.addEventListener('click', () => {
-            document.getElementById('proofOrderId').value = b.dataset.payOrd;
-            document.getElementById('proofScheduleId').value = b.dataset.paySch;
-            document.getElementById('proofAmount').value = b.dataset.payAmt;
-            document.getElementById('proofModal').classList.remove('hidden');
-            lucide.createIcons();
-          });
-        });
-
-        wrap.querySelectorAll('[data-print]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const ord = orders.find((x) => x.id === b.dataset.print);
-            if (!ord) return;
-            document.getElementById('printArea').innerHTML = `
-              <div class="border-b pb-3 flex justify-between items-start">
-                <div><div class="text-lg font-bold">${esc(settings.store_name)}</div><div class="text-xs text-gray-500">${esc(settings.address)}</div></div>
-                <div class="text-right text-xs"><strong>${esc(ord.id)}</strong><br/>${fmtDate(ord.created_at)}</div>
-              </div>
-              <h2 class="text-base font-bold text-center">INSTALLMENT SALE AGREEMENT SUMMARY</h2>
-              <div class="grid grid-cols-2 gap-2 text-xs">
-                <div><strong>Customer:</strong> ${esc(ord.customer_name)}</div>
-                <div><strong>CNIC:</strong> ${esc(ord.cnic)}</div>
-                <div><strong>Phone:</strong> ${esc(ord.phone)}</div>
-                <div><strong>City:</strong> ${esc(ord.city)}</div>
-                <div class="col-span-2"><strong>Address:</strong> ${esc(ord.address)}</div>
-              </div>
-              <div class="border rounded-lg p-3 text-xs space-y-1">
-                <div><strong>Products:</strong> ${(ord.items || []).map((i) => esc(i.name)).join(', ')}</div>
-                <div><strong>Advance Paid:</strong> ${fmtPkr(ord.total_advance)}</div>
-                <div><strong>Monthly Installment:</strong> ${fmtPkr(ord.monthly_amount)} × ${ord.tenure_months || 0} months</div>
-                <div><strong>Total Payable:</strong> ${fmtPkr(ord.total_payable)}</div>
-              </div>
-              <p class="text-[11px] text-gray-500">Customer agrees to pay each installment on or before its due date. Ownership transfers upon full settlement.</p>
-              <div class="grid grid-cols-2 gap-10 pt-10 text-xs text-center">
-                <div class="border-t pt-1">Customer Signature</div>
-                <div class="border-t pt-1">Authorized Signature (${esc(settings.store_name)})</div>
-              </div>`;
-            document.getElementById('printModal').classList.remove('hidden');
-          });
-        });
+    // OTP Send
+    document.getElementById('otpSendForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthMsg('');
+      const email = document.getElementById('otpEmail').value.trim();
+      const btn = document.getElementById('otpSendBtn');
+      btn.disabled = true; btn.textContent = 'Sending...';
+      try {
+        const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+        if (error) throw error;
+        document.getElementById('otpVerifyForm').classList.remove('hidden');
+        showAuthMsg('6-digit code sent to ' + email + '. Check your inbox (and spam folder).', 'success');
+      } catch (err) {
+        showAuthMsg(err.message || 'Could not send OTP code.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Send 6-Digit Code';
       }
+    });
 
-      document.getElementById('closeProofBtn').addEventListener('click', () => document.getElementById('proofModal').classList.add('hidden'));
-      document.getElementById('closePrintBtn').addEventListener('click', () => document.getElementById('printModal').classList.add('hidden'));
+    // OTP Verify
+    document.getElementById('otpVerifyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthMsg('');
+      const email = document.getElementById('otpEmail').value.trim();
+      const token = document.getElementById('otpCode').value.trim();
+      if (!/^\d{6}$/.test(token)) { showAuthMsg('Please enter the exact 6-digit code from your email.'); return; }
+      const btn = document.getElementById('otpVerifyBtn');
+      btn.disabled = true; btn.textContent = 'Verifying...';
+      try {
+        const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+        if (error) throw error;
+        await checkAuth();
+      } catch (err) {
+        showAuthMsg(err.message || 'Invalid or expired 6-digit code.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Verify & Sign In';
+      }
+    });
 
-      document.getElementById('proofForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const file = document.getElementById('proofFile').files[0];
-        if (!file) return;
-        const btn = document.getElementById('submitProofBtn');
-        btn.disabled = true;
-        btn.textContent = 'Uploading proof...';
-        try {
-          const path = await uploadPrivateDoc(cfg.BUCKETS.proofs, session.user.id, file, 'proof');
-          const { error } = await sb.from('payment_proofs').insert({
-            order_id: document.getElementById('proofOrderId').value,
-            schedule_id: document.getElementById('proofScheduleId').value || null,
-            user_id: session.user.id,
-            amount: Number(document.getElementById('proofAmount').value) || 0,
-            method: document.getElementById('proofMethod').value,
-            trx_id: document.getElementById('proofTrx').value.trim(),
-            proof_path: path,
-            status: 'pending'
-          });
-          if (error) throw error;
-          document.getElementById('proofModal').classList.add('hidden');
-          document.getElementById('proofForm').reset();
-          toast('Payment proof uploaded! Waiting for Admin approval.', 'success');
-          await loadMyOrders();
-        } catch (err) {
-          toast('Error: ' + (err.message || 'Could not upload proof'), 'error');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = 'Upload & Submit Proof';
-        }
-      });
+    // Forgot Password
+    document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthMsg('');
+      const email = document.getElementById('forgotEmail').value.trim();
+      const btn = document.getElementById('forgotSubmitBtn');
+      btn.disabled = true; btn.textContent = 'Sending...';
+      try {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: AG.cfg.SITE_URL + '/account.html' });
+        if (error) throw error;
+        showAuthMsg('Password reset link sent to ' + email + '.', 'success');
+      } catch (err) {
+        showAuthMsg(err.message || 'Could not send reset link.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Send Reset Link';
+      }
+    });
 
-      document.getElementById('profileForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
+    document.getElementById('signOutBtn').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      await checkAuth();
+    });
+
+    // KYC Submit
+    document.getElementById('kycForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('kycError');
+      errEl.classList.add('hidden');
+      const btn = document.getElementById('kycSubmitBtn');
+      btn.disabled = true; btn.textContent = 'Uploading & Submitting...';
+      try {
+        const fFront = document.getElementById('fileCnicFront').files[0];
+        const fBack = document.getElementById('fileCnicBack').files[0];
+        const fSelfie = document.getElementById('fileSelfie').files[0];
+        const fBill = document.getElementById('fileBill').files[0];
+        const cnic_front_path = fFront ? await AG.uploadPrivateDoc(AG.cfg.BUCKETS.kyc, user.id, fFront, 'cnic_front') : (myKyc?.cnic_front_path || '');
+        const cnic_back_path = fBack ? await AG.uploadPrivateDoc(AG.cfg.BUCKETS.kyc, user.id, fBack, 'cnic_back') : (myKyc?.cnic_back_path || '');
+        const selfie_path = fSelfie ? await AG.uploadPrivateDoc(AG.cfg.BUCKETS.kyc, user.id, fSelfie, 'selfie') : (myKyc?.selfie_path || '');
+        const utility_bill_path = fBill ? await AG.uploadPrivateDoc(AG.cfg.BUCKETS.kyc, user.id, fBill, 'bill') : (myKyc?.utility_bill_path || '');
+
+        const payload = {
+          user_id: user.id,
+          full_name: document.getElementById('kycName').value.trim(),
+          cnic: document.getElementById('kycCnic').value.trim(),
+          phone: document.getElementById('kycPhone').value.trim(),
+          city: document.getElementById('kycCity').value.trim(),
+          occupation: document.getElementById('kycOccupation').value.trim(),
+          monthly_income: Number(document.getElementById('kycIncome').value || 0),
+          address: document.getElementById('kycAddress').value.trim(),
+          guarantor_1: {
+            name: document.getElementById('g1Name').value.trim(),
+            phone: document.getElementById('g1Phone').value.trim(),
+            cnic: document.getElementById('g1Cnic').value.trim(),
+            relation: document.getElementById('g1Relation').value.trim()
+          },
+          guarantor_2: {
+            name: document.getElementById('g2Name').value.trim(),
+            phone: document.getElementById('g2Phone').value.trim(),
+            cnic: document.getElementById('g2Cnic').value.trim(),
+            relation: document.getElementById('g2Relation').value.trim()
+          },
+          cnic_front_path, cnic_back_path, selfie_path, utility_bill_path,
+          status: 'pending'
+        };
+        const { error } = myKyc
+          ? await sb.from('kyc_applications').update(payload).eq('id', myKyc.id)
+          : await sb.from('kyc_applications').insert(payload);
+        if (error) throw error;
+        AG.toast('KYC submitted successfully!', 'success');
+        await loadPortalData();
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not submit KYC.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Submit KYC for Verification';
+      }
+    });
+
+    // Proof Submit
+    document.getElementById('closeProofBtn').addEventListener('click', () => document.getElementById('proofModal').classList.add('hidden'));
+    document.getElementById('proofForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('proofError');
+      errEl.classList.add('hidden');
+      const file = document.getElementById('proofFile').files[0];
+      if (!file) { errEl.textContent = 'Please select a screenshot image.'; errEl.classList.remove('hidden'); return; }
+      const btn = document.getElementById('proofSubmitBtn');
+      btn.disabled = true; btn.textContent = 'Uploading...';
+      try {
+        const proof_path = await AG.uploadPrivateDoc(AG.cfg.BUCKETS.proofs, user.id, file, 'proof');
+        const schId = document.getElementById('proofScheduleId').value || null;
+        const { error } = await sb.from('payment_proofs').insert({
+          user_id: user.id,
+          order_id: document.getElementById('proofOrderId').value,
+          schedule_id: schId,
+          amount: Number(document.getElementById('proofAmount').value || 0),
+          reference_id: document.getElementById('proofRef').value.trim(),
+          proof_path,
+          status: 'pending'
+        });
+        if (error) throw error;
+        document.getElementById('proofModal').classList.add('hidden');
+        AG.toast('Payment proof submitted for review.', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not upload payment proof.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Submit Proof';
+      }
+    });
+
+    // Profile Save
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('profSaveBtn');
+      btn.disabled = true;
+      try {
         const { error } = await sb.from('profiles').update({
           full_name: document.getElementById('profName').value.trim(),
-          phone: document.getElementById('profPhone').value.trim(),
-          city: document.getElementById('profCity').value.trim(),
-          address: document.getElementById('profAddress').value.trim(),
-          updated_at: new Date().toISOString()
-        }).eq('id', session.user.id);
-        if (error) toast(error.message, 'error');
-        else toast('Profile saved.', 'success');
-      });
-
-      async function boot() {
-        session = await getSession();
-        if (!session) {
-          document.getElementById('authSection').classList.remove('hidden');
-          document.getElementById('dashSection').classList.add('hidden');
-          document.getElementById('signOutBtn').classList.add('hidden');
-          return;
-        }
-        document.getElementById('authSection').classList.add('hidden');
-        document.getElementById('dashSection').classList.remove('hidden');
-        document.getElementById('signOutBtn').classList.remove('hidden');
-        profile = await getProfile(session.user.id);
-        document.getElementById('dashWelcome').textContent = 'Welcome, ' + (profile?.full_name || 'Customer');
-        document.getElementById('dashEmail').textContent = session.user.email;
-        document.getElementById('profName').value = profile?.full_name || '';
-        document.getElementById('profPhone').value = profile?.phone || '';
-        document.getElementById('profCity').value = profile?.city || '';
-        document.getElementById('profAddress').value = profile?.address || '';
-
-        await Promise.all([loadKyc(), loadMyOrders()]);
-        const params = new URLSearchParams(location.search);
-        if (params.get('tab') === 'kyc') switchTab('kyc');
-        lucide.createIcons();
+          phone: document.getElementById('profPhone').value.trim()
+        }).eq('id', user.id);
+        if (error) throw error;
+        AG.toast('Profile updated', 'success');
+        await loadPortalData();
+      } catch (err) {
+        AG.toast(err.message || 'Update failed', 'error');
+      } finally {
+        btn.disabled = false;
       }
+    });
 
-      await boot();
+    (async () => {
+      settings = await AG.loadSettings();
+      AG.applyBranding(settings);
+      await checkAuth();
     })();
+  })();
   </script>
 </body>
 </html>
