@@ -221,6 +221,21 @@
           </div>
           <div id="citiesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
         </div>
+
+        <!-- Product Categories CRUD -->
+        <div class="card p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-gray-900">Product Categories Manager</h2>
+              <p class="text-[11px] text-gray-500">Add or remove categories shown on the storefront and in Add Product. Click Save Settings above to apply.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="newCatName" placeholder="e.g. LED TVs, AC & Inverters" class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg ring-accent" />
+              <button id="addCatBtn" type="button" class="btn-primary px-3 py-1.5 text-xs font-semibold rounded-lg">+ Add Category</button>
+            </div>
+          </div>
+          <div id="categoriesList" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -311,6 +326,7 @@
     let editingGallery = [];
     let editingVariants = [];
     let editingCities = [];
+    let editingCategories = [];
 
     function switchTab(tab) {
       ['kyc', 'orders', 'proofs', 'customers', 'products', 'settings'].forEach((t) => {
@@ -326,6 +342,7 @@
       settings = await AG.loadSettings();
       AG.applyBranding(settings);
       editingCities = Array.isArray(settings.cities) ? [...settings.cities] : [...AG.DEFAULT_SETTINGS.cities];
+      editingCategories = (Array.isArray(settings.categories) && settings.categories.length) ? [...settings.categories] : [...AG.DEFAULT_SETTINGS.categories];
       fillSettingsForm();
 
       const [kRes, oRes, sRes, pfRes, prRes, uRes] = await Promise.all([
@@ -357,6 +374,7 @@
       renderCustomersTable();
       renderProductsTable();
       renderCities();
+      renderCategoriesManager();
     }
 
     function fillSettingsForm() {
@@ -691,11 +709,30 @@
       wrap.querySelectorAll('[data-vrm]').forEach((b) => b.addEventListener('click', () => { editingVariants.splice(parseInt(b.dataset.vrm, 10), 1); renderVariantRows(); }));
     }
 
+    function renderCategoriesManager() {
+      const wrap = document.getElementById('categoriesList');
+      wrap.innerHTML = editingCategories.map((c, i) => `
+        <div class="px-3 py-1.5 rounded-full border border-gray-200 bg-gray-50 flex items-center gap-2">
+          <span class="font-semibold text-gray-800">${AG.esc(c)}</span>
+          <button type="button" data-catdel="${i}" class="text-red-600 font-bold leading-none hover:text-red-800" title="Remove">×</button>
+        </div>
+      `).join('');
+      wrap.querySelectorAll('[data-catdel]').forEach((b) => b.addEventListener('click', () => {
+        if (editingCategories.length <= 1) { AG.toast('Keep at least 1 category', 'error'); return; }
+        editingCategories.splice(parseInt(b.dataset.catdel, 10), 1);
+        renderCategoriesManager();
+      }));
+    }
+
     function openProdModal(p) {
       document.getElementById('prodModalTitle').textContent = p ? 'Edit Product' : 'Add Product';
       document.getElementById('prodId').value = p?.id || '';
       document.getElementById('prodName').value = p?.name || '';
-      document.getElementById('prodCat').value = p?.category || 'Mobiles & Accessories';
+      const catSel = document.getElementById('prodCat');
+      const catOpts = editingCategories.length ? [...editingCategories] : [...AG.DEFAULT_SETTINGS.categories];
+      if (p?.category && !catOpts.includes(p.category)) catOpts.push(p.category);
+      catSel.innerHTML = catOpts.map((c) => `<option value="${AG.esc(c)}">${AG.esc(c)}</option>`).join('');
+      catSel.value = p?.category || catOpts[0];
       document.getElementById('prodPrice').value = p?.price || '';
       document.getElementById('prodStock').value = p?.stock ?? 5;
       document.getElementById('prodMinAdv').value = p?.min_advance_pct ?? settings.min_advance_pct ?? 20;
@@ -835,6 +872,20 @@
       AG.toast('City added — click Save Settings to persist', 'success');
     });
 
+    // Add Category
+    document.getElementById('addCatBtn').addEventListener('click', () => {
+      const name = document.getElementById('newCatName').value.trim();
+      if (!name) return;
+      if (editingCategories.some((c) => c.toLowerCase() === name.toLowerCase())) {
+        AG.toast('Category already exists', 'error');
+        return;
+      }
+      editingCategories.push(name);
+      document.getElementById('newCatName').value = '';
+      renderCategoriesManager();
+      AG.toast('Category added — click Save Settings to persist', 'success');
+    });
+
     // Save Settings
     document.getElementById('settingsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -864,7 +915,8 @@
             tiktok: document.getElementById('socTt').value.trim(),
             whatsapp: 'https://wa.me/' + AG.cleanWaPhone(document.getElementById('setPhone').value.trim())
           },
-          cities: editingCities
+          cities: editingCities,
+          categories: editingCategories
         };
         const { error } = await sb.from('store_settings').update(payload).eq('id', 1);
         if (error) throw error;

@@ -411,7 +411,8 @@
     }
 
     function renderCategories() {
-      const cats = AG.cfg.CATEGORIES || ['All'];
+      const dyn = (Array.isArray(settings.categories) && settings.categories.length) ? settings.categories : AG.DEFAULT_SETTINGS.categories;
+      const cats = ['All', ...dyn.filter((c) => c && c !== 'All')];
       const bar = document.getElementById('categoryBar');
       bar.innerHTML = cats.map((c) => {
         const active = c === activeCategory;

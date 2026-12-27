@@ -24,6 +24,7 @@
     payment_instructions: 'JazzCash / EasyPaisa: 0328-7892826 (Al Ghadeer Digital Services)',
     delivery_schedule: 'Chowk Azam & Layyah: 24–48 hours (Free). South Punjab (Multan, DG Khan, Bahawalpur, RYK): 2–4 working days. Major Cities (Lahore, Islamabad, Rawalpindi, Faisalabad, Karachi, Peshawar, Quetta): 4–7 working days. Delivery starts after KYC verification and advance payment approval.',
     social_links: { facebook: '', instagram: '', youtube: '', tiktok: '', whatsapp: 'https://wa.me/923287892826' },
+    categories: ['Mobiles & Accessories', 'Laptops, PCs & Printers', 'Home Appliances', 'Bikes & Solar'],
     cities: [
       { name: 'Chowk Azam', fee: 0 },
       { name: 'Layyah', fee: 0 },
@@ -172,6 +173,7 @@
       const merged = Object.assign({}, DEFAULT_SETTINGS, data);
       merged.accent_color = safeHexColor(merged.accent_color);
       merged.social_links = Object.assign({}, DEFAULT_SETTINGS.social_links, data.social_links || {});
+      merged.categories = (Array.isArray(data.categories) && data.categories.length) ? data.categories.map((c) => String(c || '').trim()).filter(Boolean) : [...DEFAULT_SETTINGS.categories];
       return merged;
     } catch (e) {
       return { ...DEFAULT_SETTINGS };
