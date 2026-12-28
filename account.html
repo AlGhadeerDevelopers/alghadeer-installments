@@ -361,9 +361,36 @@
         wrap.innerHTML = '<div class="card p-8 text-center text-xs text-gray-500">You have not placed any installment orders yet. <a href="index.html" class="text-accent font-semibold underline">Browse plans</a></div>';
         return;
       }
+      const STAGES = [
+        { k: 'placed', label: 'Placed' },
+        { k: 'kyc_approved', label: 'KYC OK' },
+        { k: 'advance_verified', label: 'Advance OK' },
+        { k: 'dispatched', label: 'Dispatched' },
+        { k: 'delivered', label: 'Delivered' },
+        { k: 'completed', label: 'Completed' }
+      ];
       wrap.innerHTML = myOrders.map((o) => {
         const sch = mySchedules.filter((s) => s.order_id === o.id);
         const itemsText = Array.isArray(o.items) ? o.items.map((i) => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''}`).join(', ') : 'Order Items';
+        const curStage = o.tracking_stage || (o.status === 'completed' ? 'completed' : o.status === 'active' ? 'advance_verified' : 'placed');
+        const curIdx = Math.max(0, STAGES.findIndex((st) => st.k === curStage));
+        const timelineHtml = `
+          <div class="pt-2 border-t border-gray-100">
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-[10px]">
+              ${STAGES.map((st, idx) => {
+                const done = idx <= curIdx;
+                return `<div class="p-1.5 rounded-lg border text-center font-semibold ${done ? 'bg-blue-50 border-blue-200 text-accent' : 'bg-gray-50 border-gray-200 text-gray-400'}">${done ? '✓ ' : ''}${st.label}</div>`;
+              }).join('')}
+            </div>
+            ${(o.imei_serial || o.courier_name || o.tracking_number) ? `
+              <div class="mt-2 flex flex-wrap gap-3 text-[11px] text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                ${o.imei_serial ? `<span><b>IMEI / Serial:</b> <span class="font-mono">${AG.esc(o.imei_serial)}</span></span>` : ''}
+                ${o.courier_name ? `<span><b>Courier:</b> ${AG.esc(o.courier_name)}</span>` : ''}
+                ${o.tracking_number ? `<span><b>Tracking #:</b> <span class="font-mono font-semibold text-accent">${AG.esc(o.tracking_number)}</span></span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
         return `
           <div class="card p-5 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
@@ -378,6 +405,7 @@
                 <button type="button" data-proof-adv="${AG.esc(o.id)}" data-amt="${o.advance_amount}" class="px-2.5 py-1 text-[11px] font-semibold btn-primary rounded-lg">Upload Advance Proof</button>
               </div>
             </div>
+            ${timelineHtml}
             ${sch.length ? `
               <div class="overflow-x-auto border border-gray-100 rounded-lg">
                 <table class="w-full text-xs text-left">
@@ -442,7 +470,7 @@
           </div>
           <p style="font-size:12px;margin:4px 0;"><b>Customer:</b> ${AG.esc(o.customer_name)} | <b>Phone:</b> ${AG.esc(o.customer_phone)} | <b>City:</b> ${AG.esc(o.city)}</p>
           <p style="font-size:12px;margin:4px 0 12px;"><b>Address:</b> ${AG.esc(o.address)}</p>
-          <p style="font-size:12px;margin:4px 0;"><b>Product(s):</b> ${AG.esc(itemsText)}</p>
+          <p style="font-size:12px;margin:4px 0;"><b>Product(s):</b> ${AG.esc(itemsText)}${o.imei_serial ? ' | <b>IMEI/Serial:</b> ' + AG.esc(o.imei_serial) : ''}</p>${(o.courier_name || o.tracking_number) ? `<p style="font-size:12px;margin:4px 0;"><b>Dispatch:</b> ${AG.esc(o.courier_name || '')} ${o.tracking_number ? '— Tracking #: ' + AG.esc(o.tracking_number) : ''}</p>` : ''}
           <p style="font-size:12px;margin:4px 0 14px;"><b>Advance:</b> ${AG.fmtPkr(o.advance_amount)} | <b>Delivery:</b> ${AG.fmtPkr(o.delivery_fee)} | <b>Monthly:</b> ${AG.fmtPkr(o.monthly_amount)} x ${o.tenure_months} mo | <b>Total:</b> ${AG.fmtPkr(o.total_amount)}</p>
           ${sch.length ? `<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;">
             <thead><tr style="background:#f3f4f6;"><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">#</th><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">Due Date</th><th style="border:1px solid #d1d5db;padding:6px;text-align:right;">Amount</th><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">Status</th></tr></thead>
