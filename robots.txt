@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /index.html
+Allow: /account.html
+Disallow: /admin.html
+
+Sitemap: https://alghadeer-installments.vercel.app/sitemap.xml

@@ -24,7 +24,7 @@
       <div class="flex items-center gap-2.5">
         <img data-brand-logo src="assets/logo-icon.png" alt="Logo" class="w-9 h-9 rounded-lg object-contain border border-gray-100 bg-white" />
         <div class="leading-tight">
-          <div class="text-sm font-bold text-gray-900">Admin Console</div>
+          <div class="text-sm font-bold text-gray-900 flex items-center gap-2">Admin Console <span id="roleBadge" class="hidden badge badge-review">Staff (Limited)</span></div>
           <div data-store-name class="text-[11px] text-gray-500">Al Ghadeer Installments</div>
         </div>
       </div>
@@ -418,6 +418,7 @@
     let settings = AG.DEFAULT_SETTINGS;
     let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [], allAuditLogs = [], allBlacklist = [], allReviews = [];
     let statusChart = null, monthlyChart = null;
+    let currentRole = 'admin';
     let editingGallery = [];
     let editingVariants = [];
     let editingCities = [];
@@ -858,9 +859,9 @@
           <button id="saveDispatchBtn" type="button" class="px-4 py-1.5 rounded-lg btn-primary font-semibold">Save Dispatch Info</button>
         </div>
         <div class="flex flex-wrap gap-2 pt-2">
-          <button id="approveGenBtn" type="button" class="px-4 py-2 rounded-lg bg-green-700 text-white font-semibold">Approve &amp; Generate Schedule</button>
-          <button id="completeOrderBtn" type="button" class="px-4 py-2 rounded-lg bg-blue-700 text-white font-semibold">Mark Completed</button>
-          <button id="rejectOrderBtn" type="button" class="px-4 py-2 rounded-lg bg-red-700 text-white font-semibold">Reject</button>
+          <button id="approveGenBtn" type="button" class="${currentRole === 'staff' ? 'hidden ' : ''}px-4 py-2 rounded-lg bg-green-700 text-white font-semibold">Approve &amp; Generate Schedule</button>
+          <button id="completeOrderBtn" type="button" class="${currentRole === 'staff' ? 'hidden ' : ''}px-4 py-2 rounded-lg bg-blue-700 text-white font-semibold">Mark Completed</button>
+          <button id="rejectOrderBtn" type="button" class="${currentRole === 'staff' ? 'hidden ' : ''}px-4 py-2 rounded-lg bg-red-700 text-white font-semibold">Reject</button>
           <button id="printAdminOrderBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 font-semibold">Print Agreement</button>
         </div>
         ${sch.length ? `
@@ -1137,12 +1138,22 @@
         return;
       }
       const prof = await AG.getProfile(session.user.id);
-      if (!prof || prof.role !== 'admin') {
-        document.getElementById('adminLoginError').textContent = 'This account is not promoted to Admin yet.';
+      if (!prof || (prof.role !== 'admin' && prof.role !== 'staff')) {
+        document.getElementById('adminLoginError').textContent = 'This account is not authorized as Admin or Staff.';
         document.getElementById('adminLoginError').classList.remove('hidden');
         await sb.auth.signOut();
         return;
       }
+      currentRole = prof.role;
+      const isStaff = currentRole === 'staff';
+      document.getElementById('roleBadge').classList.toggle('hidden', !isStaff);
+      // Hide owner-only tabs & full backup button for limited Staff role
+      ['customers', 'products', 'settings', 'reviews', 'blacklist', 'audit'].forEach((t) => {
+        const btn = document.querySelector(`[data-atab="${t}"]`);
+        if (btn) btn.classList.toggle('hidden', isStaff);
+      });
+      const fbBtn = document.getElementById('fullBackupBtn');
+      if (fbBtn) fbBtn.classList.toggle('hidden', isStaff);
       document.getElementById('adminLoginSection').classList.add('hidden');
       document.getElementById('adminAppSection').classList.remove('hidden');
       document.getElementById('adminSignOutBtn').classList.remove('hidden');
