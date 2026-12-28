@@ -828,27 +828,20 @@
       btn.disabled = true;
       btn.textContent = 'Submitting...';
       try {
-        const cities = Array.isArray(settings.cities) && settings.cities.length ? settings.cities : AG.DEFAULT_SETTINGS.cities;
         const cityName = document.getElementById('coCity').value;
-        const fee = Number((cities.find((c) => c.name === cityName) || {}).fee || 0);
-        const totalAdv = cart.reduce((s, i) => s + Number(i.advanceAmt || 0), 0);
-        const totalPay = cart.reduce((s, i) => s + Number(i.totalPayable || 0), 0);
-        const first = cart[0];
-
-        const { error } = await sb.from('orders').insert({
-          user_id: currentUser.id,
-          customer_name: document.getElementById('coName').value.trim(),
-          customer_phone: document.getElementById('coPhone').value.trim(),
-          city: cityName,
-          address: document.getElementById('coAddress').value.trim(),
-          notes: document.getElementById('coNotes').value.trim(),
-          items: cart,
-          delivery_fee: fee,
-          advance_amount: totalAdv,
-          monthly_amount: cart.reduce((s, i) => s + Number(i.monthly || 0), 0),
-          tenure_months: first.months || 6,
-          total_amount: totalPay + fee,
-          status: 'pending'
+        const rpcItems = cart.map((i) => ({
+          product_id: i.product_id,
+          variant: i.variant || '',
+          advance_pct: i.advancePct,
+          months: i.months
+        }));
+        const { error } = await sb.rpc('place_installment_order', {
+          p_customer_name: document.getElementById('coName').value.trim(),
+          p_customer_phone: document.getElementById('coPhone').value.trim(),
+          p_city: cityName,
+          p_address: document.getElementById('coAddress').value.trim(),
+          p_notes: document.getElementById('coNotes').value.trim(),
+          p_items: rpcItems
         });
         if (error) throw error;
         cart = [];

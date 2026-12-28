@@ -609,6 +609,18 @@
       const btn = document.getElementById('kycSubmitBtn');
       btn.disabled = true; btn.textContent = 'Uploading & Submitting...';
       try {
+        const normalizeCnic = (val, label) => {
+          const digits = String(val || '').replace(/\D/g, '');
+          if (digits.length !== 13) throw new Error(label + ' must be exactly 13 digits (e.g. 32203-1234567-1).');
+          return digits.slice(0, 5) + '-' + digits.slice(5, 12) + '-' + digits.slice(12);
+        };
+        const cleanApplicantCnic = normalizeCnic(document.getElementById('kycCnic').value, 'Applicant CNIC');
+        const cleanG1Cnic = normalizeCnic(document.getElementById('g1Cnic').value, 'Guarantor 1 CNIC');
+        const cleanG2Cnic = normalizeCnic(document.getElementById('g2Cnic').value, 'Guarantor 2 CNIC');
+        document.getElementById('kycCnic').value = cleanApplicantCnic;
+        document.getElementById('g1Cnic').value = cleanG1Cnic;
+        document.getElementById('g2Cnic').value = cleanG2Cnic;
+
         const fFront = document.getElementById('fileCnicFront').files[0];
         const fBack = document.getElementById('fileCnicBack').files[0];
         const fSelfie = document.getElementById('fileSelfie').files[0];
@@ -621,7 +633,7 @@
         const payload = {
           user_id: user.id,
           full_name: document.getElementById('kycName').value.trim(),
-          cnic: document.getElementById('kycCnic').value.trim(),
+          cnic: cleanApplicantCnic,
           phone: document.getElementById('kycPhone').value.trim(),
           city: document.getElementById('kycCity').value.trim(),
           occupation: document.getElementById('kycOccupation').value.trim(),
@@ -630,13 +642,13 @@
           guarantor_1: {
             name: document.getElementById('g1Name').value.trim(),
             phone: document.getElementById('g1Phone').value.trim(),
-            cnic: document.getElementById('g1Cnic').value.trim(),
+            cnic: cleanG1Cnic,
             relation: document.getElementById('g1Relation').value.trim()
           },
           guarantor_2: {
             name: document.getElementById('g2Name').value.trim(),
             phone: document.getElementById('g2Phone').value.trim(),
-            cnic: document.getElementById('g2Cnic').value.trim(),
+            cnic: cleanG2Cnic,
             relation: document.getElementById('g2Relation').value.trim()
           },
           cnic_front_path, cnic_back_path, selfie_path, utility_bill_path,

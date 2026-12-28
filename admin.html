@@ -77,6 +77,7 @@
         <button type="button" data-atab="customers" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Customers</button>
         <button type="button" data-atab="products" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Products</button>
         <button type="button" data-atab="settings" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Settings &amp; Cities</button>
+        <button type="button" data-atab="audit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Audit Log</button>
       </div>
 
       <!-- TAB: KYC Verification -->
@@ -237,6 +238,22 @@
           <div id="categoriesList" class="flex flex-wrap gap-2 text-xs"></div>
         </div>
       </div>
+
+      <!-- TAB: Security Audit Log -->
+      <div id="atab-audit" class="hidden card p-5 overflow-x-auto">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-gray-900">Admin Security Audit Log</h2>
+            <p class="text-[11px] text-gray-500">Permanent record of approvals, payment marks, setting changes, and deletions.</p>
+          </div>
+        </div>
+        <table class="w-full text-xs text-left">
+          <thead class="bg-gray-50 text-gray-600">
+            <tr><th class="p-2.5">Date / Time</th><th class="p-2.5">Admin</th><th class="p-2.5">Action</th><th class="p-2.5">Target</th><th class="p-2.5">Details</th></tr>
+          </thead>
+          <tbody id="auditTableBody" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
     </section>
   </main>
 
@@ -322,14 +339,14 @@
     const AG = window.AG;
     const sb = AG.sb;
     let settings = AG.DEFAULT_SETTINGS;
-    let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [];
+    let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [], allAuditLogs = [];
     let editingGallery = [];
     let editingVariants = [];
     let editingCities = [];
     let editingCategories = [];
 
     function switchTab(tab) {
-      ['kyc', 'orders', 'proofs', 'customers', 'products', 'settings'].forEach((t) => {
+      ['kyc', 'orders', 'proofs', 'customers', 'products', 'settings', 'audit'].forEach((t) => {
         document.getElementById('atab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('[data-atab]').forEach((b) => {
@@ -345,13 +362,14 @@
       editingCategories = (Array.isArray(settings.categories) && settings.categories.length) ? [...settings.categories] : [...AG.DEFAULT_SETTINGS.categories];
       fillSettingsForm();
 
-      const [kRes, oRes, sRes, pfRes, prRes, uRes] = await Promise.all([
+      const [kRes, oRes, sRes, pfRes, prRes, uRes, auRes] = await Promise.all([
         sb.from('kyc_applications').select('*').order('created_at', { ascending: false }),
         sb.from('orders').select('*').order('created_at', { ascending: false }),
         sb.from('installment_schedules').select('*').order('due_date', { ascending: true }),
         sb.from('payment_proofs').select('*').order('created_at', { ascending: false }),
         sb.from('products').select('*').order('created_at', { ascending: false }),
-        sb.from('profiles').select('*').order('created_at', { ascending: false })
+        sb.from('profiles').select('*').order('created_at', { ascending: false }),
+        sb.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(150)
       ]);
 
       allKyc = kRes.data || [];
@@ -360,6 +378,7 @@
       allProofs = pfRes.data || [];
       allProducts = prRes.data || [];
       allProfiles = uRes.data || [];
+      allAuditLogs = auRes.data || [];
 
       document.getElementById('kpiProducts').textContent = allProducts.length;
       document.getElementById('kpiKyc').textContent = allKyc.filter((k) => k.status === 'pending').length;
@@ -375,6 +394,27 @@
       renderProductsTable();
       renderCities();
       renderCategoriesManager();
+      renderAuditTable();
+    }
+
+    async function logAction(action, targetType, targetId, details) {
+      try {
+        await sb.rpc('log_admin_action', { p_action: action, p_target_type: targetType || '', p_target_id: String(targetId || ''), p_details: details || {} });
+      } catch (e) {}
+    }
+
+    function renderAuditTable() {
+      const body = document.getElementById('auditTableBody');
+      if (!allAuditLogs.length) { body.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-500">No audit entries recorded yet.</td></tr>'; return; }
+      body.innerHTML = allAuditLogs.map((a) => `
+        <tr>
+          <td class="p-2.5 whitespace-nowrap">${AG.fmtDate(a.created_at)}</td>
+          <td class="p-2.5">${AG.esc(a.actor_email || '—')}</td>
+          <td class="p-2.5"><span class="badge badge-neutral">${AG.esc(a.action)}</span></td>
+          <td class="p-2.5 font-mono text-[11px]">${AG.esc(a.target_type || '')} ${AG.esc((a.target_id || '').slice(0, 8))}</td>
+          <td class="p-2.5 text-[11px] text-gray-600">${AG.esc(JSON.stringify(a.details || {}))}</td>
+        </tr>
+      `).join('');
     }
 
     function fillSettingsForm() {
@@ -468,6 +508,7 @@
           const note = document.getElementById('kycAdminNote').value.trim();
           const { error } = await sb.from('kyc_applications').update({ status: b.dataset.kset, admin_note: note }).eq('id', k.id);
           if (error) { AG.toast(error.message, 'error'); return; }
+          await logAction('kyc_' + b.dataset.kset, 'kyc', k.id, { applicant: k.full_name, note });
           document.getElementById('kycModal').classList.add('hidden');
           AG.toast('KYC status updated', 'success');
           await loadAll();
@@ -543,37 +584,22 @@
       document.getElementById('orderModal').classList.remove('hidden');
 
       document.getElementById('approveGenBtn').addEventListener('click', async () => {
-        const { error: uErr } = await sb.from('orders').update({ status: 'active' }).eq('id', o.id);
-        if (uErr) { AG.toast(uErr.message, 'error'); return; }
-        if (!sch.length) {
-          const rows = [];
-          const base = new Date();
-          for (let i = 1; i <= (Number(o.tenure_months) || 6); i++) {
-            const d = new Date(base.getFullYear(), base.getMonth() + i, base.getDate());
-            rows.push({
-              order_id: o.id,
-              user_id: o.user_id,
-              installment_no: i,
-              due_date: d.toISOString().slice(0, 10),
-              amount: Number(o.monthly_amount || 0),
-              status: 'unpaid'
-            });
-          }
-          const { error: sErr } = await sb.from('installment_schedules').insert(rows);
-          if (sErr) { AG.toast(sErr.message, 'error'); return; }
-        }
+        const { error: rpcErr } = await sb.rpc('approve_order_and_deduct_stock', { p_order_id: o.id });
+        if (rpcErr) { AG.toast(rpcErr.message, 'error'); return; }
         document.getElementById('orderModal').classList.add('hidden');
-        AG.toast('Order approved & schedule generated', 'success');
+        AG.toast('Order approved, stock updated & schedule generated', 'success');
         await loadAll();
       });
 
       document.getElementById('completeOrderBtn').addEventListener('click', async () => {
         await sb.from('orders').update({ status: 'completed' }).eq('id', o.id);
+        await logAction('order_completed', 'order', o.id, { customer: o.customer_name });
         document.getElementById('orderModal').classList.add('hidden');
         await loadAll();
       });
       document.getElementById('rejectOrderBtn').addEventListener('click', async () => {
         await sb.from('orders').update({ status: 'rejected' }).eq('id', o.id);
+        await logAction('order_rejected', 'order', o.id, { customer: o.customer_name });
         document.getElementById('orderModal').classList.add('hidden');
         await loadAll();
       });
@@ -595,6 +621,7 @@
       body.querySelectorAll('[data-paid]').forEach((b) => {
         b.addEventListener('click', async () => {
           await sb.from('installment_schedules').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', b.dataset.paid);
+          await logAction('installment_paid', 'schedule', b.dataset.paid, { order: o.id, customer: o.customer_name });
           AG.toast('Installment marked paid', 'success');
           await loadAll();
           openOrderModal(o.id);
@@ -626,11 +653,13 @@
       body.querySelectorAll('[data-papp]').forEach((b) => b.addEventListener('click', async () => {
         await sb.from('payment_proofs').update({ status: 'approved' }).eq('id', b.dataset.papp);
         if (b.dataset.psch) await sb.from('installment_schedules').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', b.dataset.psch);
+        await logAction('proof_approved', 'proof', b.dataset.papp, { schedule_id: b.dataset.psch || null });
         AG.toast('Proof approved', 'success');
         await loadAll();
       }));
       body.querySelectorAll('[data-prej]').forEach((b) => b.addEventListener('click', async () => {
         await sb.from('payment_proofs').update({ status: 'rejected' }).eq('id', b.dataset.prej);
+        await logAction('proof_rejected', 'proof', b.dataset.prej, {});
         AG.toast('Proof rejected', 'success');
         await loadAll();
       }));
@@ -665,7 +694,7 @@
           </td>
           <td class="p-2.5">${AG.esc(p.category)}</td>
           <td class="p-2.5 font-semibold">${AG.fmtPkr(p.price)}</td>
-          <td class="p-2.5">${p.stock ?? 0}</td>
+          <td class="p-2.5">${p.stock ?? 0} ${Number(p.stock ?? 0) <= 2 ? '<span class="badge badge-rejected ml-1">Low</span>' : ''}</td>
           <td class="p-2.5">${p.is_active !== false ? AG.statusBadge('active') : AG.statusBadge('rejected')}</td>
           <td class="p-2.5 text-right space-x-2">
             <button type="button" data-pedit="${AG.esc(p.id)}" class="text-accent font-semibold hover:underline">Edit</button>
@@ -677,6 +706,7 @@
       body.querySelectorAll('[data-pdel]').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm('Delete this product?')) return;
         await sb.from('products').delete().eq('id', b.dataset.pdel);
+        await logAction('product_deleted', 'product', b.dataset.pdel, {});
         AG.toast('Product deleted', 'success');
         await loadAll();
       }));
@@ -920,6 +950,7 @@
         };
         const { error } = await sb.from('store_settings').update(payload).eq('id', 1);
         if (error) throw error;
+        await logAction('settings_updated', 'store_settings', '1', { store_name: payload.store_name });
         AG.toast('Store settings saved!', 'success');
         await loadAll();
       } catch (err) {
