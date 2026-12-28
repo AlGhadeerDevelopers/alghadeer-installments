@@ -1,0 +1,17 @@
+{
+  "name": "Al Ghadeer Installments",
+  "short_name": "Al Ghadeer",
+  "description": "Easy monthly installment plans across Pakistan by Al Ghadeer Digital Services.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#003ac5",
+  "icons": [
+    {
+      "src": "assets/logo-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

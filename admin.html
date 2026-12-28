@@ -79,6 +79,7 @@
         <button type="button" data-atab="customers" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Customers</button>
         <button type="button" data-atab="products" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Products</button>
         <button type="button" data-atab="settings" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Settings &amp; Cities</button>
+        <button type="button" data-atab="reviews" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Reviews</button>
         <button type="button" data-atab="blacklist" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Blacklist</button>
         <button type="button" data-atab="audit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Audit Log</button>
       </div>
@@ -281,6 +282,17 @@
         </div>
       </div>
 
+      <!-- TAB: Product Reviews Moderation -->
+      <div id="atab-reviews" class="hidden card p-5 overflow-x-auto">
+        <h2 class="text-sm font-bold text-gray-900 mb-3">Customer Reviews Moderation</h2>
+        <table class="w-full text-xs text-left">
+          <thead class="bg-gray-50 text-gray-600">
+            <tr><th class="p-2.5">Date</th><th class="p-2.5">Customer</th><th class="p-2.5">Rating</th><th class="p-2.5">Comment</th><th class="p-2.5">Status</th><th class="p-2.5 text-right">Action</th></tr>
+          </thead>
+          <tbody id="reviewsTableBody" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+
       <!-- TAB: Defaulter Blacklist -->
       <div id="atab-blacklist" class="hidden card p-5 space-y-4">
         <div>
@@ -404,7 +416,7 @@
     const AG = window.AG;
     const sb = AG.sb;
     let settings = AG.DEFAULT_SETTINGS;
-    let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [], allAuditLogs = [], allBlacklist = [];
+    let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [], allAuditLogs = [], allBlacklist = [], allReviews = [];
     let statusChart = null, monthlyChart = null;
     let editingGallery = [];
     let editingVariants = [];
@@ -412,7 +424,7 @@
     let editingCategories = [];
 
     function switchTab(tab) {
-      ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'blacklist', 'audit'].forEach((t) => {
+      ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'reviews', 'blacklist', 'audit'].forEach((t) => {
         document.getElementById('atab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('[data-atab]').forEach((b) => {
@@ -428,7 +440,7 @@
       editingCategories = (Array.isArray(settings.categories) && settings.categories.length) ? [...settings.categories] : [...AG.DEFAULT_SETTINGS.categories];
       fillSettingsForm();
 
-      const [kRes, oRes, sRes, pfRes, prRes, uRes, auRes, blRes] = await Promise.all([
+      const [kRes, oRes, sRes, pfRes, prRes, uRes, auRes, blRes, rvRes] = await Promise.all([
         sb.from('kyc_applications').select('*').order('created_at', { ascending: false }),
         sb.from('orders').select('*').order('created_at', { ascending: false }),
         sb.from('installment_schedules').select('*').order('due_date', { ascending: true }),
@@ -436,7 +448,8 @@
         sb.from('products').select('*').order('created_at', { ascending: false }),
         sb.from('profiles').select('*').order('created_at', { ascending: false }),
         sb.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
-        sb.from('defaulter_blacklist').select('*').order('created_at', { ascending: false })
+        sb.from('defaulter_blacklist').select('*').order('created_at', { ascending: false }),
+        sb.from('product_reviews').select('*').order('created_at', { ascending: false })
       ]);
 
       allKyc = kRes.data || [];
@@ -447,6 +460,7 @@
       allProfiles = uRes.data || [];
       allAuditLogs = auRes.data || [];
       allBlacklist = blRes.data || [];
+      allReviews = rvRes.data || [];
 
       document.getElementById('kpiProducts').textContent = allProducts.length;
       document.getElementById('kpiKyc').textContent = allKyc.filter((k) => k.status === 'pending').length;
@@ -464,7 +478,38 @@
       renderCategoriesManager();
       renderBlacklistTable();
       renderAuditTable();
+      renderReviewsTable();
       renderRecoveryDashboard();
+    }
+
+    function renderReviewsTable() {
+      const body = document.getElementById('reviewsTableBody');
+      if (!allReviews.length) { body.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No customer reviews yet.</td></tr>'; return; }
+      body.innerHTML = allReviews.map((r) => `
+        <tr>
+          <td class="p-2.5">${AG.fmtDate(r.created_at)}</td>
+          <td class="p-2.5 font-semibold">${AG.esc(r.customer_name || '—')}</td>
+          <td class="p-2.5 text-amber-500 font-bold">${'★'.repeat(Math.min(5, Math.max(1, Number(r.rating || 5))))}</td>
+          <td class="p-2.5 max-w-[260px]">${AG.esc(r.comment)}</td>
+          <td class="p-2.5">${r.is_approved ? AG.statusBadge('approved') : AG.statusBadge('pending')}</td>
+          <td class="p-2.5 text-right space-x-2">
+            ${!r.is_approved ? `<button type="button" data-rapp="${AG.esc(r.id)}" class="text-green-700 font-semibold hover:underline">Approve</button>` : ''}
+            <button type="button" data-rdel="${AG.esc(r.id)}" class="text-red-700 font-semibold hover:underline">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+      body.querySelectorAll('[data-rapp]').forEach((b) => b.addEventListener('click', async () => {
+        await sb.from('product_reviews').update({ is_approved: true }).eq('id', b.dataset.rapp);
+        await logAction('review_approved', 'review', b.dataset.rapp, {});
+        AG.toast('Review approved', 'success');
+        await loadAll();
+      }));
+      body.querySelectorAll('[data-rdel]').forEach((b) => b.addEventListener('click', async () => {
+        if (!confirm('Delete this review?')) return;
+        await sb.from('product_reviews').delete().eq('id', b.dataset.rdel);
+        await logAction('review_deleted', 'review', b.dataset.rdel, {});
+        await loadAll();
+      }));
     }
 
     function renderRecoveryDashboard() {
