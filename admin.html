@@ -12,6 +12,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <script src="assets/config.js"></script>
   <script src="assets/app.js"></script>
 </head>
@@ -73,6 +74,7 @@
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
         <button type="button" data-atab="kyc" class="px-4 py-2 text-xs font-semibold rounded-lg btn-primary shrink-0">KYC Verification</button>
         <button type="button" data-atab="orders" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Orders &amp; Ledger</button>
+        <button type="button" data-atab="recovery" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Recovery &amp; Backup</button>
         <button type="button" data-atab="proofs" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Payment Proofs</button>
         <button type="button" data-atab="customers" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Customers</button>
         <button type="button" data-atab="products" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Products</button>
@@ -108,6 +110,45 @@
             </thead>
             <tbody id="ordersTableBody" class="divide-y divide-gray-100"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- TAB: Recovery Dashboard, WhatsApp Queue & Full Backup -->
+      <div id="atab-recovery" class="hidden space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Total Collected</div><div id="recCollected" class="text-lg font-extrabold text-green-700 mt-1">Rs. 0</div></div>
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Due Next 30 Days</div><div id="recDue30" class="text-lg font-extrabold text-amber-600 mt-1">Rs. 0</div></div>
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Overdue Total</div><div id="recOverdue" class="text-lg font-extrabold text-red-600 mt-1">Rs. 0</div></div>
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Total Outstanding</div><div id="recOutstanding" class="text-lg font-extrabold text-gray-900 mt-1">Rs. 0</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card p-5">
+            <h3 class="text-xs font-bold text-gray-900 mb-3">Collection Breakdown</h3>
+            <div class="h-56"><canvas id="chartStatus"></canvas></div>
+          </div>
+          <div class="card p-5 lg:col-span-2">
+            <h3 class="text-xs font-bold text-gray-900 mb-3">Monthly Recovery Overview</h3>
+            <div class="h-56"><canvas id="chartMonthly"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-gray-900">WhatsApp Reminder Queue (Overdue &amp; Due in 7 Days)</h3>
+              <p class="text-[11px] text-gray-500">1-click pre-filled polite reminder message for each customer.</p>
+            </div>
+            <button id="fullBackupBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Download Full JSON Backup</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-gray-50 text-gray-600">
+                <tr><th class="p-2.5">Customer</th><th class="p-2.5">Inst #</th><th class="p-2.5">Due Date</th><th class="p-2.5">Amount</th><th class="p-2.5">Status</th><th class="p-2.5 text-right">Action</th></tr>
+              </thead>
+              <tbody id="waQueueBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -364,13 +405,14 @@
     const sb = AG.sb;
     let settings = AG.DEFAULT_SETTINGS;
     let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [], allAuditLogs = [], allBlacklist = [];
+    let statusChart = null, monthlyChart = null;
     let editingGallery = [];
     let editingVariants = [];
     let editingCities = [];
     let editingCategories = [];
 
     function switchTab(tab) {
-      ['kyc', 'orders', 'proofs', 'customers', 'products', 'settings', 'blacklist', 'audit'].forEach((t) => {
+      ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'blacklist', 'audit'].forEach((t) => {
         document.getElementById('atab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('[data-atab]').forEach((b) => {
@@ -422,6 +464,131 @@
       renderCategoriesManager();
       renderBlacklistTable();
       renderAuditTable();
+      renderRecoveryDashboard();
+    }
+
+    function renderRecoveryDashboard() {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const in7 = new Date(today.getTime() + 7 * 86400000);
+      const in30 = new Date(today.getTime() + 30 * 86400000);
+
+      let collected = 0, due30 = 0, overdue = 0, outstanding = 0;
+      const monthMap = {};
+      const queue = [];
+
+      allSchedules.forEach((s) => {
+        const amt = Number(s.amount || 0);
+        const mKey = String(s.due_date || '').slice(0, 7) || 'Other';
+        if (!monthMap[mKey]) monthMap[mKey] = { paid: 0, unpaid: 0 };
+        const due = new Date(s.due_date + 'T00:00:00');
+        if (s.status === 'paid') {
+          collected += amt;
+          monthMap[mKey].paid += amt;
+        } else {
+          outstanding += amt;
+          monthMap[mKey].unpaid += amt;
+          if (due < today) { overdue += amt; queue.push({ s, type: 'overdue' }); }
+          else {
+            if (due <= in30) due30 += amt;
+            if (due <= in7) queue.push({ s, type: 'due_soon' });
+          }
+        }
+      });
+
+      document.getElementById('recCollected').textContent = AG.fmtPkr(collected);
+      document.getElementById('recDue30').textContent = AG.fmtPkr(due30);
+      document.getElementById('recOverdue').textContent = AG.fmtPkr(overdue);
+      document.getElementById('recOutstanding').textContent = AG.fmtPkr(outstanding);
+
+      // WhatsApp Queue
+      const wb = document.getElementById('waQueueBody');
+      if (!queue.length) {
+        wb.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No overdue or upcoming (7-day) reminders right now.</td></tr>';
+      } else {
+        wb.innerHTML = queue.sort((a, b) => new Date(a.s.due_date) - new Date(b.s.due_date)).map(({ s, type }) => {
+          const o = allOrders.find((x) => x.id === s.order_id) || {};
+          const waPhone = AG.cleanWaPhone(o.customer_phone || '');
+          const msg = type === 'overdue'
+            ? `Assalam-o-Alaikum ${o.customer_name || ''}, your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} was due on ${AG.fmtDate(s.due_date)}. Kindly submit payment at your earliest convenience. — Al Ghadeer Installments`
+            : `Assalam-o-Alaikum ${o.customer_name || ''}, friendly reminder that your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} is due on ${AG.fmtDate(s.due_date)}. — Al Ghadeer Installments`;
+          return `<tr>
+            <td class="p-2.5"><div class="font-semibold text-gray-900">${AG.esc(o.customer_name || '—')}</div><div class="text-[11px] text-gray-500">${AG.esc(o.customer_phone || '')}</div></td>
+            <td class="p-2.5">#${s.installment_no}</td>
+            <td class="p-2.5">${AG.fmtDate(s.due_date)}</td>
+            <td class="p-2.5 font-semibold">${AG.fmtPkr(s.amount)}</td>
+            <td class="p-2.5">${type === 'overdue' ? '<span class="badge badge-rejected">OVERDUE</span>' : '<span class="badge badge-pending">DUE SOON</span>'}</td>
+            <td class="p-2.5 text-right"><a href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-[#25D366] text-white font-semibold hover:opacity-90">Send WhatsApp</a></td>
+          </tr>`;
+        }).join('');
+      }
+
+      // Render Charts (Chart.js)
+      if (window.Chart) {
+        const ctx1 = document.getElementById('chartStatus');
+        if (statusChart) statusChart.destroy();
+        statusChart = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['Collected', 'Upcoming', 'Overdue'],
+            datasets: [{ data: [collected, Math.max(0, outstanding - overdue), overdue], backgroundColor: ['#16a34a', '#003ac5', '#dc2626'], borderWidth: 0 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+        });
+
+        const months = Object.keys(monthMap).sort().slice(-6);
+        const ctx2 = document.getElementById('chartMonthly');
+        if (monthlyChart) monthlyChart.destroy();
+        monthlyChart = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: months.length ? months : ['No Data'],
+            datasets: [
+              { label: 'Collected (PKR)', data: months.map((m) => monthMap[m].paid), backgroundColor: '#16a34a', borderRadius: 4 },
+              { label: 'Pending (PKR)', data: months.map((m) => monthMap[m].unpaid), backgroundColor: '#003ac5', borderRadius: 4 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+        });
+      }
+    }
+
+    function printAdminReceipt(o, s) {
+      const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
+      const remBal = allSchedules.filter((x) => x.order_id === o.id && x.status !== 'paid').reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      const recNo = 'AGI-' + new Date(s.paid_at || Date.now()).getFullYear() + '-' + String(s.id).slice(0, 6).toUpperCase();
+      const qrData = `Receipt: ${recNo} | Customer: ${o.customer_name} | Paid: ${AG.fmtPkr(s.amount)} | Inst #${s.installment_no} | Status: PAID | ${AG.cfg.SITE_URL}`;
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(qrData);
+      const area = document.getElementById('printArea');
+      area.innerHTML = `
+        <div style="font-family:Inter,sans-serif;color:#111827;max-width:560px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:12px;margin-bottom:16px;">
+            <img src="assets/logo-full.png" alt="Logo" style="height:52px;" />
+            <div style="text-align:right;font-size:12px;">
+              <div style="font-weight:800;font-size:15px;color:#003ac5;">PAYMENT RECEIPT</div>
+              <div><b>${AG.esc(recNo)}</b></div>
+              <div>${AG.fmtDate(s.paid_at || s.due_date)}</div>
+            </div>
+          </div>
+          <div style="font-size:12px;line-height:1.8;">
+            <div><b>Customer:</b> ${AG.esc(o.customer_name)} (${AG.esc(o.customer_phone)})</div>
+            <div><b>City:</b> ${AG.esc(o.city)}</div>
+            <div><b>Product(s):</b> ${AG.esc(items)}${o.imei_serial ? ' — IMEI/Serial: ' + AG.esc(o.imei_serial) : ''}</div>
+            <div><b>Installment #:</b> ${s.installment_no} of ${o.tenure_months}</div>
+            <div><b>Amount Paid:</b> <span style="font-size:15px;font-weight:800;color:#166534;">${AG.fmtPkr(s.amount)}</span></div>
+            <div><b>Remaining Balance:</b> ${AG.fmtPkr(remBal)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:14px;border-top:1px dashed #d1d5db;">
+            <div>
+              <div style="display:inline-block;border:2px solid #166534;color:#166534;font-weight:800;font-size:16px;padding:4px 16px;border-radius:6px;letter-spacing:0.12em;">PAID</div>
+              <div style="font-size:10px;color:#6b7280;margin-top:6px;">Al Ghadeer Digital Services (SMC-Private) Limited<br/>Chowk Azam, District Layyah • 0328-7892826</div>
+            </div>
+            <img src="${qrUrl}" alt="QR" style="width:92px;height:92px;border:1px solid #e5e7eb;padding:3px;border-radius:6px;" />
+          </div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
     }
 
     function digitsOnly(v) { return String(v || '').replace(/\D/g, ''); }
@@ -665,7 +832,7 @@
                     <td class="p-2 font-semibold">${AG.fmtPkr(s.amount)}</td>
                     <td class="p-2">${AG.statusBadge(ov ? 'overdue' : s.status)}</td>
                     <td class="p-2 text-right space-x-2">
-                      ${s.status !== 'paid' ? `<button type="button" data-paid="${AG.esc(s.id)}" class="text-green-700 font-semibold hover:underline">Mark Paid</button>` : ''}
+                      ${s.status !== 'paid' ? `<button type="button" data-paid="${AG.esc(s.id)}" class="text-green-700 font-semibold hover:underline">Mark Paid</button>` : `<button type="button" data-areceipt="${AG.esc(s.id)}" class="text-green-700 font-semibold hover:underline">Print Receipt</button>`}
                       ${s.status !== 'paid' ? `<a href="https://wa.me/${waPhone}?text=${encodeURIComponent(remMsg)}" target="_blank" class="text-accent font-semibold hover:underline">Remind</a>` : ''}
                     </td>
                   </tr>`;
@@ -728,6 +895,12 @@
         area.classList.remove('hidden');
         window.print();
         area.classList.add('hidden');
+      });
+      body.querySelectorAll('[data-areceipt]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const s = allSchedules.find((x) => x.id === b.dataset.areceipt);
+          if (s) printAdminReceipt(o, s);
+        });
       });
       body.querySelectorAll('[data-paid]').forEach((b) => {
         b.addEventListener('click', async () => {
@@ -1127,6 +1300,35 @@
       document.getElementById('blacklistForm').reset();
       AG.toast('Added to defaulter blacklist', 'success');
       await loadAll();
+    });
+
+    // 1-Click Full JSON Backup
+    document.getElementById('fullBackupBtn').addEventListener('click', () => {
+      const backup = {
+        exported_at: new Date().toISOString(),
+        store: settings.store_name || 'Al Ghadeer Installments',
+        data: {
+          store_settings: settings,
+          products: allProducts,
+          profiles: allProfiles,
+          kyc_applications: allKyc,
+          orders: allOrders,
+          installment_schedules: allSchedules,
+          payment_proofs: allProofs,
+          defaulter_blacklist: allBlacklist,
+          admin_audit_logs: allAuditLogs
+        }
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'alghadeer-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      AG.toast('Full backup downloaded!', 'success');
     });
 
     // CSV Exports

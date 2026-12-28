@@ -420,7 +420,7 @@
                         <td class="p-2.5">${AG.fmtDate(s.due_date)}</td>
                         <td class="p-2.5 font-semibold">${AG.fmtPkr(s.amount)}</td>
                         <td class="p-2.5">${AG.statusBadge(ov ? 'overdue' : s.status)}</td>
-                        <td class="p-2.5 text-right">${s.status !== 'paid' ? `<button type="button" data-proof-sch="${AG.esc(s.id)}" data-oid="${AG.esc(o.id)}" data-amt="${s.amount}" class="text-accent font-semibold hover:underline">Upload Proof</button>` : '—'}</td>
+                        <td class="p-2.5 text-right">${s.status !== 'paid' ? `<button type="button" data-proof-sch="${AG.esc(s.id)}" data-oid="${AG.esc(o.id)}" data-amt="${s.amount}" class="text-accent font-semibold hover:underline">Upload Proof</button>` : `<button type="button" data-receipt-sch="${AG.esc(s.id)}" data-oid="${AG.esc(o.id)}" class="text-green-700 font-semibold hover:underline">Receipt</button>`}</td>
                       </tr>`;
                     }).join('')}
                   </tbody>
@@ -440,6 +440,9 @@
       wrap.querySelectorAll('[data-print]').forEach((b) => {
         b.addEventListener('click', () => printAgreement(b.dataset.print));
       });
+      wrap.querySelectorAll('[data-receipt-sch]').forEach((b) => {
+        b.addEventListener('click', () => printReceipt(b.dataset.oid, b.dataset.receiptSch));
+      });
     }
 
     function openProofModal(orderId, scheduleId, amount) {
@@ -450,6 +453,48 @@
       document.getElementById('proofFile').value = '';
       document.getElementById('proofError').classList.add('hidden');
       document.getElementById('proofModal').classList.remove('hidden');
+    }
+
+    function printReceipt(orderId, scheduleId) {
+      const o = myOrders.find((x) => x.id === orderId);
+      const s = mySchedules.find((x) => x.id === scheduleId);
+      if (!o || !s) return;
+      const itemsText = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
+      const remBal = mySchedules.filter((x) => x.order_id === o.id && x.status !== 'paid').reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      const recNo = 'AGI-' + new Date(s.paid_at || Date.now()).getFullYear() + '-' + String(s.id).slice(0, 6).toUpperCase();
+      const qrData = `Receipt: ${recNo} | Customer: ${o.customer_name} | Paid: ${AG.fmtPkr(s.amount)} | Inst #${s.installment_no} | Status: PAID | ${AG.cfg.SITE_URL}`;
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(qrData);
+      const area = document.getElementById('printArea');
+      area.innerHTML = `
+        <div style="font-family:Inter,sans-serif;color:#111827;max-width:560px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:12px;margin-bottom:16px;">
+            <img src="assets/logo-full.png" alt="Logo" style="height:52px;" />
+            <div style="text-align:right;font-size:12px;">
+              <div style="font-weight:800;font-size:15px;color:#003ac5;">PAYMENT RECEIPT</div>
+              <div><b>${AG.esc(recNo)}</b></div>
+              <div>${AG.fmtDate(s.paid_at || s.due_date)}</div>
+            </div>
+          </div>
+          <div style="font-size:12px;line-height:1.8;">
+            <div><b>Customer:</b> ${AG.esc(o.customer_name)} (${AG.esc(o.customer_phone)})</div>
+            <div><b>City:</b> ${AG.esc(o.city)}</div>
+            <div><b>Product(s):</b> ${AG.esc(itemsText)}</div>
+            <div><b>Installment #:</b> ${s.installment_no} of ${o.tenure_months}</div>
+            <div><b>Amount Paid:</b> <span style="font-size:15px;font-weight:800;color:#166534;">${AG.fmtPkr(s.amount)}</span></div>
+            <div><b>Remaining Balance:</b> ${AG.fmtPkr(remBal)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:14px;border-top:1px dashed #d1d5db;">
+            <div>
+              <div style="display:inline-block;border:2px solid #166534;color:#166534;font-weight:800;font-size:16px;padding:4px 16px;border-radius:6px;letter-spacing:0.12em;">PAID</div>
+              <div style="font-size:10px;color:#6b7280;margin-top:6px;">Al Ghadeer Digital Services (SMC-Private) Limited<br/>Chowk Azam, District Layyah • 0328-7892826</div>
+            </div>
+            <img src="${qrUrl}" alt="QR" style="width:92px;height:92px;border:1px solid #e5e7eb;padding:3px;border-radius:6px;" />
+          </div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
     }
 
     function printAgreement(orderId) {
