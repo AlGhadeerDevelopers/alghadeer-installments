@@ -13,6 +13,18 @@
   <link rel="stylesheet" href="assets/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  
+  <!-- Customer Deep-View Modal -->
+  <div id="custDetailModal" class="hidden fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 class="text-base font-bold text-gray-900">Customer 360° Profile</h3>
+        <button id="closeCustDetailBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-500 font-bold text-lg leading-none">×</button>
+      </div>
+      <div id="custDetailBody" class="space-y-4 text-xs"></div>
+    </div>
+  </div>
+
   <script src="assets/config.js"></script>
   <script src="assets/app.js"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -70,6 +82,12 @@
         <div class="card p-4"><div class="text-[11px] text-gray-500">Pending Proofs</div><div id="kpiProofs" class="text-xl font-extrabold text-accent mt-1">0</div></div>
         <div class="card p-4"><div class="text-[11px] text-gray-500">Overdue</div><div id="kpiOverdue" class="text-xl font-extrabold text-red-600 mt-1">0</div></div>
         <div class="card p-4"><div class="text-[11px] text-gray-500">Customers</div><div id="kpiCustomers" class="text-xl font-extrabold text-gray-900 mt-1">0</div></div>
+      </div>
+
+      <!-- Low Stock Alert Banner -->
+      <div id="lowStockBanner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="text-amber-900"><span class="font-bold">Low Stock Alert:</span> <span id="lowStockText"></span></div>
+        <button id="goLowStockBtn" type="button" class="px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700">View Products</button>
       </div>
 
       <!-- Navigation Tabs -->
@@ -137,7 +155,18 @@
 
       <!-- TAB: KYC Verification -->
       <div id="atab-kyc" class="card p-5 overflow-x-auto">
-        <h2 class="text-sm font-bold text-gray-900 mb-3">KYC Verification Queue</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-gray-900">KYC Verification Queue</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <input id="kycSearchInput" type="search" placeholder="Search name, CNIC, city..." class="px-3 py-1.5 border border-gray-200 rounded-lg ring-accent" />
+            <select id="kycStatusFilter" class="px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white ring-accent">
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
         <table class="w-full text-xs text-left">
           <thead class="bg-gray-50 text-gray-600">
             <tr><th class="p-2.5">Applicant</th><th class="p-2.5">CNIC</th><th class="p-2.5">City</th><th class="p-2.5">Income</th><th class="p-2.5">Status</th><th class="p-2.5 text-right">Action</th></tr>
@@ -149,7 +178,18 @@
       <!-- TAB: Orders & Ledger -->
       <div id="atab-orders" class="hidden card p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-gray-900">Orders &amp; Monthly Recovery Ledger</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm font-bold text-gray-900">Orders &amp; Monthly Recovery Ledger</h2>
+            <input id="ordSearchInput" type="search" placeholder="Search customer, phone, item..." class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg ring-accent" />
+            <select id="ordStatusFilter" class="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg bg-white ring-accent">
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="completed">Completed</option>
+              <option value="rejected">Rejected</option>
+              <option value="overdue">Has Overdue</option>
+            </select>
+          </div>
           <div class="flex flex-wrap gap-2">
             <button id="exportOrdersCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Export Orders CSV</button>
             <button id="exportScheduleCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Export Recovery CSV</button>
@@ -217,7 +257,10 @@
 
       <!-- TAB: Customers Directory -->
       <div id="atab-customers" class="hidden card p-5 overflow-x-auto">
-        <h2 class="text-sm font-bold text-gray-900 mb-3">Customers Directory</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-gray-900">Customers Directory</h2>
+          <input id="custSearchInput" type="search" placeholder="Search name, email, phone..." class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg ring-accent" />
+        </div>
         <table class="w-full text-xs text-left">
           <thead class="bg-gray-50 text-gray-600">
             <tr><th class="p-2.5">Name</th><th class="p-2.5">Email</th><th class="p-2.5">Phone</th><th class="p-2.5">KYC Status</th><th class="p-2.5">Orders</th><th class="p-2.5">Remaining Balance</th></tr>
@@ -529,6 +572,15 @@
       document.getElementById('kpiProofs').textContent = allProofs.filter((p) => p.status === 'pending').length;
       document.getElementById('kpiOverdue').textContent = allSchedules.filter((s) => AG.isOverdue(s)).length;
       document.getElementById('kpiCustomers').textContent = allProfiles.length;
+      const lowItems = allProducts.filter((p) => p.is_active !== false && Number(p.stock) <= 2);
+      const lsBanner = document.getElementById('lowStockBanner');
+      const lsText = document.getElementById('lowStockText');
+      if (lsBanner && lsText) {
+        if (lowItems.length) {
+          lsText.textContent = lowItems.slice(0, 4).map((p) => `${p.name} (${Number(p.stock)} left)`).join(' • ') + (lowItems.length > 4 ? ` + ${lowItems.length - 4} more` : '');
+          lsBanner.classList.remove('hidden');
+        } else lsBanner.classList.add('hidden');
+      }
 
       renderKycTable();
       renderOrdersTable();
@@ -988,7 +1040,15 @@
     function renderKycTable() {
       const body = document.getElementById('kycTableBody');
       if (!allKyc.length) { body.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No KYC applications yet.</td></tr>'; return; }
-      body.innerHTML = allKyc.map((k) => `
+      const kq = ((document.getElementById('kycSearchInput') || {}).value || '').trim().toLowerCase();
+      const ks = (document.getElementById('kycStatusFilter') || {}).value || 'all';
+      const kFiltered = allKyc.filter((k) => {
+        if (ks !== 'all' && k.status !== ks) return false;
+        if (kq && !`${k.full_name || ''} ${k.cnic || ''} ${k.city || ''} ${k.phone || ''}`.toLowerCase().includes(kq)) return false;
+        return true;
+      });
+      if (!kFiltered.length) { body.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No matching KYC records.</td></tr>'; return; }
+      body.innerHTML = kFiltered.map((k) => `
         <tr>
           <td class="p-2.5"><div class="font-semibold text-gray-900">${AG.esc(k.full_name)} ${checkBlacklistHit(k) ? '<span class="badge badge-rejected ml-1">BLACKLISTED</span>' : ''}</div><div class="text-[11px] text-gray-500">${AG.esc(k.phone)}</div></td>
           <td class="p-2.5 font-mono">${AG.esc(k.cnic)}</td>
@@ -1034,8 +1094,8 @@
         </div>
         <div><b>Address:</b> ${AG.esc(k.address)}</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-          <div><b>Guarantor 1:</b> ${AG.esc(g1.name)} (${AG.esc(g1.relation)})<br/>${AG.esc(g1.phone)} • ${AG.esc(g1.cnic)}</div>
-          <div><b>Guarantor 2:</b> ${AG.esc(g2.name)} (${AG.esc(g2.relation)})<br/>${AG.esc(g2.phone)} • ${AG.esc(g2.cnic)}</div>
+          <div><b>Guarantor 1:</b> ${AG.esc(g1.name)} (${AG.esc(g1.relation)})<br/>${AG.esc(g1.phone)} • ${AG.esc(g1.cnic)}${g1.phone ? ` <div class="mt-1 flex gap-1.5"><a href="tel:${AG.esc(g1.phone)}" class="px-2 py-0.5 rounded bg-white border border-gray-300 text-[10px] font-semibold hover:bg-gray-100">Call</a><a href="https://wa.me/${AG.cleanWaPhone(g1.phone)}" target="_blank" class="px-2 py-0.5 rounded bg-[#25D366] text-white text-[10px] font-semibold">WhatsApp</a></div>` : ''}</div>
+          <div><b>Guarantor 2:</b> ${AG.esc(g2.name)} (${AG.esc(g2.relation)})<br/>${AG.esc(g2.phone)} • ${AG.esc(g2.cnic)}${g2.phone ? ` <div class="mt-1 flex gap-1.5"><a href="tel:${AG.esc(g2.phone)}" class="px-2 py-0.5 rounded bg-white border border-gray-300 text-[10px] font-semibold hover:bg-gray-100">Call</a><a href="https://wa.me/${AG.cleanWaPhone(g2.phone)}" target="_blank" class="px-2 py-0.5 rounded bg-[#25D366] text-white text-[10px] font-semibold">WhatsApp</a></div>` : ''}</div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           ${docBox('CNIC Front', uFront)}${docBox('CNIC Back', uBack)}${docBox('Selfie', uSelfie)}${docBox('Utility Bill', uBill)}
@@ -1081,7 +1141,18 @@
     function renderOrdersTable() {
       const body = document.getElementById('ordersTableBody');
       if (!allOrders.length) { body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">No orders yet.</td></tr>'; return; }
-      body.innerHTML = allOrders.map((o) => {
+      const oq = ((document.getElementById('ordSearchInput') || {}).value || '').trim().toLowerCase();
+      const os = (document.getElementById('ordStatusFilter') || {}).value || 'all';
+      const oFiltered = allOrders.filter((o) => {
+        if (os === 'overdue') {
+          if (!allSchedules.some((s) => s.order_id === o.id && AG.isOverdue(s))) return false;
+        } else if (os !== 'all' && o.status !== os) return false;
+        const itemTxt = Array.isArray(o.items) ? o.items.map((i) => i.name).join(' ') : '';
+        if (oq && !`${o.customer_name || ''} ${o.customer_phone || ''} ${o.city || ''} ${itemTxt}`.toLowerCase().includes(oq)) return false;
+        return true;
+      });
+      if (!oFiltered.length) { body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">No matching orders.</td></tr>'; return; }
+      body.innerHTML = oFiltered.map((o) => {
         const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
         return `<tr>
           <td class="p-2.5">${AG.fmtDate(o.created_at)}</td>
@@ -1136,6 +1207,19 @@
           <button id="printNocBtn" type="button" class="px-4 py-2 rounded-lg border border-green-600 text-green-700 bg-green-50 hover:bg-green-100 font-semibold">NOC Certificate</button>
           <button id="printWarnBtn" type="button" class="px-4 py-2 rounded-lg border border-red-600 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Warning Notice</button>
           <button id="printStmtBtn" type="button" class="px-4 py-2 rounded-lg border border-accent text-accent bg-blue-50 hover:bg-blue-100 font-semibold">Khata Statement</button>
+        </div>
+        <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-blue-900">Early Payoff / Settlement Calculator</span>
+            <div class="flex items-center gap-1.5">
+              <label for="settleDiscPct" class="text-[11px] text-blue-800">Discount %:</label>
+              <input id="settleDiscPct" type="number" min="0" max="50" value="0" class="w-16 px-2 py-1 text-xs font-bold border border-blue-200 rounded bg-white text-center" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900">
+            <span id="settleResultText">Calculating remaining balance...</span>
+            <a id="settleWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-[#25D366] text-white font-semibold text-[11px] hover:opacity-90">Send Settlement Quote</a>
+          </div>
         </div>
         <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 space-y-2">
           <div class="flex items-center justify-between">
@@ -1252,7 +1336,24 @@
         document.getElementById('ordPrivateNote').value = existingNote.text || '';
         document.getElementById('ordNoteSavedAt').textContent = 'Saved: ' + AG.fmtDate(existingNote.updated_at);
       }
-      document.getElementById('saveOrdNoteBtn').addEventListener('click', () => {
+      const sRemBal = sch.filter((x) => x.status !== 'paid').reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      const updateSettle = () => {
+        const dp = Math.max(0, Math.min(50, Number((document.getElementById('settleDiscPct') || {}).value || 0)));
+        const discAmt = Math.round((sRemBal * dp) / 100);
+        const finalPay = Math.max(0, sRemBal - discAmt);
+        const txtEl = document.getElementById('settleResultText');
+        const waEl = document.getElementById('settleWaBtn');
+        if (txtEl) txtEl.innerHTML = `Remaining: <b>${AG.fmtPkr(sRemBal)}</b> − Discount: <b>${AG.fmtPkr(discAmt)}</b> = <span class="text-accent font-extrabold">Payable: ${AG.fmtPkr(finalPay)}</span>`;
+        if (waEl) {
+          const sMsg = `Assalam-o-Alaikum ${o.customer_name}, your early settlement payoff quote for Order ${String(o.id).slice(0, 8).toUpperCase()} is ${AG.fmtPkr(finalPay)} (Remaining: ${AG.fmtPkr(sRemBal)}${dp > 0 ? ', Discount ' + dp + '%: ' + AG.fmtPkr(discAmt) : ''}). — Al Ghadeer Installments`;
+          waEl.href = `https://wa.me/${waPhone}?text=${encodeURIComponent(sMsg)}`;
+        }
+      };
+      updateSettle();
+      const sDiscInput = document.getElementById('settleDiscPct');
+      if (sDiscInput) sDiscInput.addEventListener('input', updateSettle);
+
+            document.getElementById('saveOrdNoteBtn').addEventListener('click', () => {
         saveOrderNote(o.id, document.getElementById('ordPrivateNote').value);
         document.getElementById('ordNoteSavedAt').textContent = 'Saved just now';
         AG.toast('Private note saved', 'success');
@@ -1317,12 +1418,15 @@
     function renderCustomersTable() {
       const body = document.getElementById('customersTableBody');
       if (!allProfiles.length) { body.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No customers yet.</td></tr>'; return; }
-      body.innerHTML = allProfiles.map((u) => {
+      const cq = ((document.getElementById('custSearchInput') || {}).value || '').trim().toLowerCase();
+      const cFiltered = allProfiles.filter((u) => !cq || `${u.full_name || ''} ${u.email || ''} ${u.phone || ''}`.toLowerCase().includes(cq));
+      if (!cFiltered.length) { body.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No matching customers.</td></tr>'; return; }
+      body.innerHTML = cFiltered.map((u) => {
         const k = allKyc.find((x) => x.user_id === u.id);
         const uOrders = allOrders.filter((o) => o.user_id === u.id);
         const unpaidSum = allSchedules.filter((s) => s.user_id === u.id && s.status !== 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
         return `<tr>
-          <td class="p-2.5 font-semibold text-gray-900">${AG.esc(u.full_name || '—')} ${u.role === 'admin' ? '<span class="badge badge-review ml-1">Admin</span>' : ''}</td>
+          <td class="p-2.5"><button type="button" data-cview="${AG.esc(u.id)}" class="font-semibold text-accent hover:underline text-left">${AG.esc(u.full_name || '—')}</button> ${u.role === 'admin' ? '<span class="badge badge-review ml-1">Admin</span>' : ''}</td>
           <td class="p-2.5">${AG.esc(u.email)}</td>
           <td class="p-2.5">${AG.esc(u.phone || '—')}</td>
           <td class="p-2.5">${k ? AG.statusBadge(k.status) : '<span class="badge badge-neutral">none</span>'}</td>
@@ -1330,6 +1434,42 @@
           <td class="p-2.5 font-semibold">${AG.fmtPkr(unpaidSum)}</td>
         </tr>`;
       }).join('');
+      body.querySelectorAll('[data-cview]').forEach((btn) => {
+        btn.addEventListener('click', () => openCustomerDetail(btn.dataset.cview));
+      });
+    }
+    function openCustomerDetail(uid) {
+      const u = allProfiles.find((x) => x.id === uid);
+      if (!u) return;
+      const k = allKyc.find((x) => x.user_id === uid);
+      const uOrders = allOrders.filter((o) => o.user_id === uid);
+      const uSch = allSchedules.filter((s) => s.user_id === uid);
+      const paidSum = uSch.filter((s) => s.status === 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const unpaidSum = uSch.filter((s) => s.status !== 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const overdueCnt = uSch.filter((s) => AG.isOverdue(s)).length;
+      const wa = AG.cleanWaPhone(u.phone || (k && k.phone) || '');
+      document.getElementById('custDetailBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200"><div class="text-[10px] text-gray-500">KYC Status</div><div class="mt-0.5">${k ? AG.statusBadge(k.status) : '<span class="badge badge-neutral">none</span>'}</div></div>
+          <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200"><div class="text-[10px] text-gray-500">Orders</div><div class="font-bold text-sm mt-0.5">${uOrders.length}</div></div>
+          <div class="p-2.5 rounded-lg bg-green-50 border border-green-200"><div class="text-[10px] text-green-700">Inst. Paid</div><div class="font-bold text-sm text-green-700 mt-0.5">${AG.fmtPkr(paidSum)}</div></div>
+          <div class="p-2.5 rounded-lg bg-red-50 border border-red-200"><div class="text-[10px] text-red-700">Remaining (${overdueCnt} overdue)</div><div class="font-bold text-sm text-red-700 mt-0.5">${AG.fmtPkr(unpaidSum)}</div></div>
+        </div>
+        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-2">
+          <div><div class="font-bold text-gray-900">${AG.esc(u.full_name || '—')}</div><div class="text-gray-600">${AG.esc(u.email || '')} • ${AG.esc(u.phone || (k && k.phone) || '—')}</div>${k && k.cnic ? `<div class="font-mono text-[11px] text-gray-500">CNIC: ${AG.esc(k.cnic)} • ${AG.esc(k.city || '')}</div>` : ''}</div>
+          ${wa ? `<div class="flex gap-1.5"><a href="tel:${AG.esc(u.phone || (k && k.phone) || '')}" class="px-3 py-1 rounded-lg border border-gray-300 bg-white font-semibold">Call</a><a href="https://wa.me/${wa}" target="_blank" class="px-3 py-1 rounded-lg bg-[#25D366] text-white font-semibold">WhatsApp</a></div>` : ''}
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-bold text-gray-900">Orders History</div>
+          ${uOrders.length ? uOrders.map((o) => `<div class="p-2.5 border border-gray-200 rounded-lg flex items-center justify-between gap-2"><div><div class="font-semibold">${AG.esc(Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '')}</div><div class="text-[11px] text-gray-500">${AG.fmtDate(o.created_at)} • Total ${AG.fmtPkr(o.total_amount)}</div></div><div class="flex items-center gap-2">${AG.statusBadge(o.status)}<button type="button" data-cod="${AG.esc(o.id)}" class="text-accent font-semibold hover:underline">Open</button></div></div>`).join('') : '<div class="text-gray-500">No orders yet.</div>'}
+        </div>`;
+      document.getElementById('custDetailBody').querySelectorAll('[data-cod]').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.getElementById('custDetailModal').classList.add('hidden');
+          openOrderModal(b.dataset.cod);
+        });
+      });
+      document.getElementById('custDetailModal').classList.remove('hidden');
     }
 
     function renderProductsTable() {
@@ -1805,6 +1945,20 @@
         AG.toast('Notes & expenses backup downloaded', 'success');
       });
     }
+
+    // Pack 5 Listeners: Search, Filters, Low Stock Jump, Customer Detail Modal
+    const goLs = document.getElementById('goLowStockBtn');
+    if (goLs) goLs.addEventListener('click', () => switchTab('products'));
+    [['kycSearchInput', 'input', renderKycTable], ['kycStatusFilter', 'change', renderKycTable],
+     ['ordSearchInput', 'input', renderOrdersTable], ['ordStatusFilter', 'change', renderOrdersTable],
+     ['custSearchInput', 'input', renderCustomersTable]].forEach(([id, ev, fn]) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(ev, fn);
+    });
+    const cdClose = document.getElementById('closeCustDetailBtn');
+    const cdModal = document.getElementById('custDetailModal');
+    if (cdClose && cdModal) cdClose.addEventListener('click', () => cdModal.classList.add('hidden'));
+    if (cdModal) cdModal.addEventListener('click', (e) => { if (e.target === cdModal) cdModal.classList.add('hidden'); });
   </script>
 </body>
 </html>
