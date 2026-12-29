@@ -83,7 +83,56 @@
         <button type="button" data-atab="settings" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Settings &amp; Cities</button>
         <button type="button" data-atab="reviews" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Reviews</button>
         <button type="button" data-atab="blacklist" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Blacklist</button>
+        <button type="button" data-atab="profit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Expenses &amp; Profit</button>
         <button type="button" data-atab="audit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Audit Log</button>
+      </div>
+
+      <!-- TAB: Expenses & Profit Tracker -->
+      <div id="atab-profit" class="hidden space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Order Portfolio (Active/Done)</div><div id="profRevenue" class="text-lg font-extrabold text-gray-900 mt-1">Rs. 0</div></div>
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Collected Cash (Adv + Paid)</div><div id="profCollected" class="text-lg font-extrabold text-green-700 mt-1">Rs. 0</div></div>
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Total Expenses</div><div id="profExpenses" class="text-lg font-extrabold text-red-600 mt-1">Rs. 0</div></div>
+          <div class="card p-4"><div class="text-[11px] text-gray-500">Net Cash Position</div><div id="profNet" class="text-lg font-extrabold text-accent mt-1">Rs. 0</div></div>
+        </div>
+
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-gray-900">Record Business Expense</h2>
+              <p class="text-[11px] text-gray-500">Saved locally in this browser. Use Export CSV or JSON backup regularly so your records stay safe.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportExpensesCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Export Expenses CSV</button>
+              <button id="exportPack2BackupBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-accent text-accent bg-blue-50 rounded-lg hover:bg-blue-100">Backup Notes &amp; Expenses</button>
+            </div>
+          </div>
+          <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+            <input id="expDate" type="date" required class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+            <select id="expCat" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
+              <option value="Stock Purchase">Stock Purchase</option>
+              <option value="Delivery & Courier">Delivery &amp; Courier</option>
+              <option value="Office & Rent">Office &amp; Rent</option>
+              <option value="Utility Bills">Utility Bills</option>
+              <option value="Marketing / Ads">Marketing / Ads</option>
+              <option value="Staff / Salaries">Staff / Salaries</option>
+              <option value="Other">Other</option>
+            </select>
+            <input id="expDesc" type="text" required placeholder="Description (e.g. TCS parcel #123)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent lg:col-span-1" />
+            <input id="expAmt" type="number" min="1" required placeholder="Amount (PKR)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+            <button type="submit" class="btn-primary px-4 py-2 rounded-lg font-semibold">+ Add Expense</button>
+          </form>
+        </div>
+
+        <div class="card p-5 overflow-x-auto">
+          <h3 class="text-sm font-bold text-gray-900 mb-3">Expense Ledger</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr><th class="p-2.5">Date</th><th class="p-2.5">Category</th><th class="p-2.5">Description</th><th class="p-2.5">Amount</th><th class="p-2.5 text-right">Action</th></tr>
+            </thead>
+            <tbody id="expensesTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- TAB: KYC Verification -->
@@ -436,7 +485,7 @@
     let editingCategories = [];
 
     function switchTab(tab) {
-      ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'reviews', 'blacklist', 'audit'].forEach((t) => {
+      ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'reviews', 'blacklist', 'profit', 'audit'].forEach((t) => {
         document.getElementById('atab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('[data-atab]').forEach((b) => {
@@ -492,6 +541,7 @@
       renderAuditTable();
       renderReviewsTable();
       renderRecoveryDashboard();
+      renderProfitTab();
     }
 
     function renderReviewsTable() {
@@ -607,6 +657,214 @@
           options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
         });
       }
+    }
+
+
+    // === PACK 2: Local Private Notes, Expenses/Profit Tracker & Printable Legal/Khata Docs ===
+    const AG_NOTES_KEY = 'ag_order_notes_v1';
+    const AG_EXP_KEY = 'ag_expenses_v1';
+
+    function getOrderNotesMap() {
+      try { return JSON.parse(localStorage.getItem(AG_NOTES_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function saveOrderNote(orderId, text) {
+      const m = getOrderNotesMap();
+      if (text && text.trim()) m[orderId] = { text: text.trim(), updated_at: new Date().toISOString() };
+      else delete m[orderId];
+      localStorage.setItem(AG_NOTES_KEY, JSON.stringify(m));
+    }
+    function getExpensesList() {
+      try { return JSON.parse(localStorage.getItem(AG_EXP_KEY) || '[]') || []; } catch (e) { return []; }
+    }
+    function saveExpensesList(list) {
+      localStorage.setItem(AG_EXP_KEY, JSON.stringify(list));
+    }
+
+    function renderProfitTab() {
+      const revEl = document.getElementById('profRevenue');
+      if (!revEl) return;
+      const validOrders = allOrders.filter((o) => o.status !== 'rejected' && o.status !== 'cancelled');
+      const totalPortfolio = validOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0);
+      const advCollected = validOrders.filter((o) => o.status === 'approved' || o.status === 'completed').reduce((s, o) => s + Number(o.advance_amount || 0), 0);
+      const instCollected = allSchedules.filter((sc) => sc.status === 'paid').reduce((s, sc) => s + Number(sc.amount || 0), 0);
+      const totalCollected = advCollected + instCollected;
+
+      const expenses = getExpensesList();
+      const totalExp = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const netCash = totalCollected - totalExp;
+
+      revEl.textContent = AG.fmtPkr(totalPortfolio);
+      document.getElementById('profCollected').textContent = AG.fmtPkr(totalCollected);
+      document.getElementById('profExpenses').textContent = AG.fmtPkr(totalExp);
+      const netEl = document.getElementById('profNet');
+      netEl.textContent = AG.fmtPkr(netCash);
+      netEl.className = `text-lg font-extrabold mt-1 ${netCash < 0 ? 'text-red-600' : 'text-accent'}`;
+
+      const dateInput = document.getElementById('expDate');
+      if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+
+      const body = document.getElementById('expensesTableBody');
+      if (!expenses.length) {
+        body.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-500">No expenses recorded yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = expenses
+        .slice()
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+        .map((e) => `<tr>
+          <td class="p-2.5 whitespace-nowrap">${AG.esc(e.date || '—')}</td>
+          <td class="p-2.5"><span class="badge badge-neutral">${AG.esc(e.category || 'Other')}</span></td>
+          <td class="p-2.5 text-gray-800">${AG.esc(e.description || '—')}</td>
+          <td class="p-2.5 font-semibold text-red-700">${AG.fmtPkr(e.amount)}</td>
+          <td class="p-2.5 text-right"><button type="button" data-expdel="${AG.esc(e.id)}" class="text-red-700 font-semibold hover:underline">Delete</button></td>
+        </tr>`).join('');
+      body.querySelectorAll('[data-expdel]').forEach((btn) => btn.addEventListener('click', () => {
+        if (!confirm('Delete this expense entry?')) return;
+        saveExpensesList(getExpensesList().filter((x) => x.id !== btn.dataset.expdel));
+        renderProfitTab();
+        AG.toast('Expense deleted', 'success');
+      }));
+    }
+
+    function printOrderNOC(o, sch) {
+      const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
+      const paidSum = sch.filter((s) => s.status === 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0) + Number(o.advance_amount || 0);
+      const remBal = sch.filter((s) => s.status !== 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const certNo = 'NOC-' + new Date().getFullYear() + '-' + String(o.id).slice(0, 6).toUpperCase();
+      const qrData = `NOC: ${certNo} | Customer: ${o.customer_name} | Product: ${items} | Balance: ${AG.fmtPkr(remBal)} | Al Ghadeer Installments`;
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(qrData);
+      const isClear = remBal <= 0 && sch.length > 0;
+      const area = document.getElementById('printArea');
+      area.innerHTML = `
+        <div style="font-family:Inter,sans-serif;color:#111827;max-width:720px;margin:0 auto;border:2px solid #003ac5;border-radius:12px;padding:32px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e5e7eb;padding-bottom:14px;margin-bottom:22px;">
+            <img src="assets/logo-full.png" alt="Logo" style="height:56px;" />
+            <div style="text-align:right;font-size:12px;line-height:1.6;">
+              <div style="font-weight:800;font-size:15px;color:#003ac5;letter-spacing:0.04em;">NO OBJECTION &amp; CLEARANCE CERTIFICATE</div>
+              <div><b>Certificate #:</b> ${AG.esc(certNo)}</div>
+              <div><b>Issue Date:</b> ${AG.fmtDate(new Date().toISOString())}</div>
+            </div>
+          </div>
+          <p style="font-size:13px;line-height:1.9;margin-bottom:16px;">
+            This is to certify that <b>${AG.esc(o.customer_name)}</b> (Phone: <b>${AG.esc(o.customer_phone)}</b>, City: <b>${AG.esc(o.city)}</b>) purchased the following item(s) on installment plan under Order ID <b>${AG.esc(String(o.id).slice(0, 8).toUpperCase())}</b> from <b>Al Ghadeer Installments</b>:
+          </p>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;">
+            <tr><td style="padding:8px 10px;border:1px solid #d1d5db;background:#f9fafb;width:36%;"><b>Product(s)</b></td><td style="padding:8px 10px;border:1px solid #d1d5db;">${AG.esc(items)}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #d1d5db;background:#f9fafb;"><b>IMEI / Serial Number</b></td><td style="padding:8px 10px;border:1px solid #d1d5db;">${AG.esc(o.imei_serial || 'N/A')}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #d1d5db;background:#f9fafb;"><b>Total Contract Value</b></td><td style="padding:8px 10px;border:1px solid #d1d5db;">${AG.fmtPkr(o.total_amount)}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #d1d5db;background:#f9fafb;"><b>Total Paid (Advance + Inst.)</b></td><td style="padding:8px 10px;border:1px solid #d1d5db;">${AG.fmtPkr(paidSum)}</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid #d1d5db;background:#f9fafb;"><b>Remaining Balance</b></td><td style="padding:8px 10px;border:1px solid #d1d5db;font-weight:800;color:${isClear ? '#166534' : '#b91c1c'};">${AG.fmtPkr(remBal)}</td></tr>
+          </table>
+          <p style="font-size:13px;line-height:1.85;margin-bottom:24px;">
+            ${isClear
+              ? 'All scheduled installments and dues against this account have been <b>PAID IN FULL</b>. <b>Al Ghadeer Digital Services (SMC-Private) Limited</b> has no further financial claim or objection regarding ownership of the above-mentioned item(s).'
+              : 'Note: This account currently shows a pending balance of <b>' + AG.fmtPkr(remBal) + '</b>. Full clearance will apply once the remaining balance is settled.'}
+          </p>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:32px;padding-top:16px;border-top:1px dashed #d1d5db;">
+            <div>
+              <div style="display:inline-block;border:2px solid ${isClear ? '#166534' : '#b45309'};color:${isClear ? '#166534' : '#b45309'};font-weight:800;font-size:14px;padding:4px 16px;border-radius:6px;letter-spacing:0.1em;">${isClear ? 'CLEARED &amp; PAID' : 'BALANCE PENDING'}</div>
+              <div style="margin-top:26px;font-size:12px;"><b>Authorized Signatory</b><br/>Al Ghadeer Digital Services (SMC-Private) Limited<br/>Chowk Azam, District Layyah • 0328-7892826</div>
+            </div>
+            <div style="text-align:center;">
+              <img src="${qrUrl}" alt="QR" style="width:96px;height:96px;border:1px solid #e5e7eb;padding:3px;border-radius:6px;" />
+              <div style="font-size:10px;color:#6b7280;margin-top:4px;">Scan to verify</div>
+            </div>
+          </div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
+    }
+
+    function printOrderWarning(o, sch) {
+      const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
+      const overdueRows = sch.filter((s) => s.status !== 'paid' && AG.isOverdue(s));
+      const targetRows = overdueRows.length ? overdueRows : sch.filter((s) => s.status !== 'paid').slice(0, 1);
+      const dueTotal = targetRows.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const refNo = 'WRN-' + new Date().getFullYear() + '-' + String(o.id).slice(0, 6).toUpperCase();
+      const area = document.getElementById('printArea');
+      area.innerHTML = `
+        <div style="font-family:Inter,sans-serif;color:#111827;max-width:720px;margin:0 auto;border:2px solid #dc2626;border-radius:12px;padding:28px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #fecaca;padding-bottom:12px;margin-bottom:18px;">
+            <img src="assets/logo-full.png" alt="Logo" style="height:52px;" />
+            <div style="text-align:right;font-size:12px;">
+              <div style="font-weight:800;font-size:15px;color:#dc2626;">OVERDUE PAYMENT NOTICE</div>
+              <div><b>Notice #:</b> ${AG.esc(refNo)} | <b>Date:</b> ${AG.fmtDate(new Date().toISOString())}</div>
+            </div>
+          </div>
+          <div style="font-size:12px;line-height:1.8;margin-bottom:14px;">
+            <div><b>To:</b> ${AG.esc(o.customer_name)} | <b>Phone:</b> ${AG.esc(o.customer_phone)} | <b>City:</b> ${AG.esc(o.city)}</div>
+            <div><b>Product(s):</b> ${AG.esc(items)}${o.imei_serial ? ' (IMEI/Serial: ' + AG.esc(o.imei_serial) + ')' : ''}</div>
+            <div><b>Total Overdue / Due Amount:</b> <span style="color:#dc2626;font-weight:800;font-size:14px;">${AG.fmtPkr(dueTotal)}</span></div>
+          </div>
+          ${targetRows.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
+            <thead><tr style="background:#fef2f2;"><th style="padding:7px 10px;border:1px solid #fecaca;text-align:left;">Inst #</th><th style="padding:7px 10px;border:1px solid #fecaca;text-align:left;">Due Date</th><th style="padding:7px 10px;border:1px solid #fecaca;text-align:left;">Amount</th></tr></thead>
+            <tbody>${targetRows.map((s) => `<tr><td style="padding:7px 10px;border:1px solid #e5e7eb;">#${s.installment_no}</td><td style="padding:7px 10px;border:1px solid #e5e7eb;">${AG.fmtDate(s.due_date)}</td><td style="padding:7px 10px;border:1px solid #e5e7eb;font-weight:700;">${AG.fmtPkr(s.amount)}</td></tr>`).join('')}</tbody>
+          </table>` : ''}
+          <p style="font-size:12px;line-height:1.8;margin-bottom:14px;">
+            <b>English Notice:</b> Your installment payment(s) listed above are overdue. Please clear the pending amount within <b>3 working days</b> and share the payment proof via your account portal or WhatsApp (<b>0328-7892826</b>) to avoid late recovery action or blacklisting.
+          </p>
+          <div dir="rtl" style="font-family:'Noto Nastaliq Urdu',Inter,sans-serif;font-size:14px;line-height:2.1;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px 16px;margin-bottom:18px;text-align:right;">
+            <b>ضروری یاددہانی (بقایا قسط):</b> محترم <b>${AG.esc(o.customer_name)}</b> صاحب، آپ کی مندرجہ بالا قسط/اقساط کل رقم <b>${AG.fmtPkr(dueTotal)}</b> مقررہ تاریخ سے گزر چکی ہیں۔ براہِ کرم <b>3 کام کے دنوں</b> کے اندر اپنی ادائیگی جمع کروائیں اور رسید واٹس ایپ نمبر <b>0328-7892826</b> پر ارسال کریں۔
+          </div>
+          <div style="font-size:11px;color:#6b7280;border-top:1px dashed #d1d5db;padding-top:10px;">
+            Al Ghadeer Digital Services (SMC-Private) Limited • Chowk Azam, District Layyah • 0328-7892826
+          </div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
+    }
+
+    function printOrderStatement(o, sch) {
+      const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
+      const paidInst = sch.filter((s) => s.status === 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const remBal = sch.filter((s) => s.status !== 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const totalPaid = Number(o.advance_amount || 0) + paidInst;
+      const area = document.getElementById('printArea');
+      area.innerHTML = `
+        <div style="font-family:Inter,sans-serif;color:#111827;max-width:740px;margin:0 auto;padding:24px;border:1px solid #d1d5db;border-radius:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:12px;margin-bottom:16px;">
+            <img src="assets/logo-full.png" alt="Logo" style="height:52px;" />
+            <div style="text-align:right;font-size:12px;">
+              <div style="font-weight:800;font-size:15px;color:#003ac5;">CUSTOMER KHATA STATEMENT</div>
+              <div><b>Order ID:</b> ${AG.esc(String(o.id).slice(0, 8).toUpperCase())} | <b>Printed:</b> ${AG.fmtDate(new Date().toISOString())}</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:14px;">
+            <div><b>Customer:</b> ${AG.esc(o.customer_name)}</div>
+            <div><b>Phone:</b> ${AG.esc(o.customer_phone)}</div>
+            <div><b>City:</b> ${AG.esc(o.city)}</div>
+            <div><b>IMEI/Serial:</b> ${AG.esc(o.imei_serial || '—')}</div>
+            <div style="grid-column:span 2;"><b>Product(s):</b> ${AG.esc(items)}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;font-size:12px;">
+            <div style="background:#f9fafb;border:1px solid #e5e7eb;padding:8px;border-radius:6px;"><div style="color:#6b7280;font-size:10px;">Total Payable</div><b>${AG.fmtPkr(o.total_amount)}</b></div>
+            <div style="background:#f9fafb;border:1px solid #e5e7eb;padding:8px;border-radius:6px;"><div style="color:#6b7280;font-size:10px;">Advance</div><b>${AG.fmtPkr(o.advance_amount)}</b></div>
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;padding:8px;border-radius:6px;"><div style="color:#166534;font-size:10px;">Total Paid</div><b style="color:#166534;">${AG.fmtPkr(totalPaid)}</b></div>
+            <div style="background:#fef2f2;border:1px solid #fecaca;padding:8px;border-radius:6px;"><div style="color:#991b1b;font-size:10px;">Remaining</div><b style="color:#991b1b;">${AG.fmtPkr(remBal)}</b></div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;">
+            <thead><tr style="background:#f3f4f6;"><th style="padding:7px 10px;border:1px solid #d1d5db;text-align:left;">#</th><th style="padding:7px 10px;border:1px solid #d1d5db;text-align:left;">Due Date</th><th style="padding:7px 10px;border:1px solid #d1d5db;text-align:left;">Amount</th><th style="padding:7px 10px;border:1px solid #d1d5db;text-align:left;">Status</th><th style="padding:7px 10px;border:1px solid #d1d5db;text-align:left;">Paid Date</th></tr></thead>
+            <tbody>${sch.length ? sch.map((s) => `<tr>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${s.installment_no}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${AG.fmtDate(s.due_date)}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;font-weight:600;">${AG.fmtPkr(s.amount)}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${s.status === 'paid' ? 'PAID' : (AG.isOverdue(s) ? 'OVERDUE' : 'PENDING')}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${s.paid_at ? AG.fmtDate(s.paid_at) : '—'}</td>
+            </tr>`).join('') : '<tr><td colspan="5" style="padding:10px;border:1px solid #e5e7eb;text-align:center;">No installment schedule generated yet.</td></tr>'}</tbody>
+          </table>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#6b7280;margin-top:24px;border-top:1px dashed #d1d5db;padding-top:10px;">
+            <div>Customer Signature: ___________________</div>
+            <div>Al Ghadeer Installments • 0328-7892826</div>
+          </div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
     }
 
     function printAdminReceipt(o, s) {
@@ -875,6 +1133,17 @@
           <button id="completeOrderBtn" type="button" class="${currentRole === 'staff' ? 'hidden ' : ''}px-4 py-2 rounded-lg bg-blue-700 text-white font-semibold">Mark Completed</button>
           <button id="rejectOrderBtn" type="button" class="${currentRole === 'staff' ? 'hidden ' : ''}px-4 py-2 rounded-lg bg-red-700 text-white font-semibold">Reject</button>
           <button id="printAdminOrderBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 font-semibold">Print Agreement</button>
+          <button id="printNocBtn" type="button" class="px-4 py-2 rounded-lg border border-green-600 text-green-700 bg-green-50 hover:bg-green-100 font-semibold">NOC Certificate</button>
+          <button id="printWarnBtn" type="button" class="px-4 py-2 rounded-lg border border-red-600 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Warning Notice</button>
+          <button id="printStmtBtn" type="button" class="px-4 py-2 rounded-lg border border-accent text-accent bg-blue-50 hover:bg-blue-100 font-semibold">Khata Statement</button>
+        </div>
+        <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-900">Private Admin Notes (internal only, never shown to customer)</span>
+            <span id="ordNoteSavedAt" class="text-[10px] text-amber-700"></span>
+          </div>
+          <textarea id="ordPrivateNote" rows="2" placeholder="e.g. Customer promised to pay 5th inst on 10 Jan, guarantor verified by phone..." class="w-full px-3 py-1.5 bg-white border border-amber-200 rounded-lg text-xs"></textarea>
+          <button id="saveOrdNoteBtn" type="button" class="px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700">Save Private Note</button>
         </div>
         ${sch.length ? `
           <div class="overflow-x-auto border border-gray-200 rounded-lg">
@@ -978,6 +1247,20 @@
         window.print();
         area.classList.add('hidden');
       });
+      const existingNote = getOrderNotesMap()[o.id];
+      if (existingNote) {
+        document.getElementById('ordPrivateNote').value = existingNote.text || '';
+        document.getElementById('ordNoteSavedAt').textContent = 'Saved: ' + AG.fmtDate(existingNote.updated_at);
+      }
+      document.getElementById('saveOrdNoteBtn').addEventListener('click', () => {
+        saveOrderNote(o.id, document.getElementById('ordPrivateNote').value);
+        document.getElementById('ordNoteSavedAt').textContent = 'Saved just now';
+        AG.toast('Private note saved', 'success');
+      });
+      document.getElementById('printNocBtn').addEventListener('click', () => printOrderNOC(o, sch));
+      document.getElementById('printWarnBtn').addEventListener('click', () => printOrderWarning(o, sch));
+      document.getElementById('printStmtBtn').addEventListener('click', () => printOrderStatement(o, sch));
+
       body.querySelectorAll('[data-areceipt]').forEach((b) => {
         b.addEventListener('click', () => {
           const s = allSchedules.find((x) => x.id === b.dataset.areceipt);
@@ -1473,6 +1756,55 @@
 
     checkAdminSession();
   })();
+
+    const expForm = document.getElementById('expenseForm');
+    if (expForm) {
+      expForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amt = Number(document.getElementById('expAmt').value || 0);
+        if (amt <= 0) { AG.toast('Enter valid amount', 'error'); return; }
+        const list = getExpensesList();
+        list.push({
+          id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          date: document.getElementById('expDate').value || new Date().toISOString().slice(0, 10),
+          category: document.getElementById('expCat').value,
+          description: document.getElementById('expDesc').value.trim(),
+          amount: amt
+        });
+        saveExpensesList(list);
+        document.getElementById('expDesc').value = '';
+        document.getElementById('expAmt').value = '';
+        renderProfitTab();
+        AG.toast('Expense added', 'success');
+      });
+    }
+    const expCsvBtn = document.getElementById('exportExpensesCsvBtn');
+    if (expCsvBtn) {
+      expCsvBtn.addEventListener('click', () => {
+        const list = getExpensesList();
+        const rows = [['Date', 'Category', 'Description', 'Amount_PKR'], ...list.map((e) => [e.date, e.category, e.description, e.amount])];
+        const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        a.download = 'alghadeer-expenses-' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+      });
+    }
+    const p2BackupBtn = document.getElementById('exportPack2BackupBtn');
+    if (p2BackupBtn) {
+      p2BackupBtn.addEventListener('click', () => {
+        const payload = {
+          exported_at: new Date().toISOString(),
+          order_notes: getOrderNotesMap(),
+          expenses: getExpensesList()
+        };
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+        a.download = 'alghadeer-notes-expenses-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        AG.toast('Notes & expenses backup downloaded', 'success');
+      });
+    }
   </script>
 </body>
 </html>

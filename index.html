@@ -51,6 +51,7 @@
       <!-- Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="installAppBtn" type="button" class="hidden px-2.5 py-2 text-xs font-semibold text-accent border border-blue-200 bg-blue-50 rounded-lg hover:bg-blue-100 transition">Install App</button>
+        <button id="openTradeInBtn" type="button" class="hidden md:inline-flex px-2.5 py-2 text-xs font-semibold text-accent border border-blue-200 bg-blue-50 rounded-lg hover:bg-blue-100 transition items-center gap-1">Sell / Exchange</button>
         <button id="openTrackBtn" type="button" class="hidden sm:inline-flex px-2.5 py-2 text-xs font-semibold text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition items-center gap-1">Track</button>
         <button id="langToggleBtn" type="button" class="px-2.5 py-2 text-xs font-bold text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition">اردو</button>
         <a href="account.html" class="px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50 transition flex items-center gap-1.5">
@@ -191,7 +192,7 @@
         <ul class="space-y-2 text-xs text-gray-600">
           <li><a href="terms.html" class="hover:text-gray-900 hover:underline">Terms &amp; Conditions</a></li>
           <li><button type="button" data-policy="refund" class="hover:text-gray-900 hover:underline">Refund &amp; Returns Policy</button></li>
-          <li><a href="privacy.html" class="hover:text-gray-900 hover:underline">Privacy &amp; CNIC Policy</a></li>
+          <li><a href="privacy.html" class="hover:text-gray-900 hover:underline">Privacy &amp; CNIC Policy</a> · <button id="openTradeInFooterBtn" type="button" class="hover:text-accent underline-offset-2 hover:underline">Sell / Exchange</button></li>
         </ul>
       </div>
     </div>
@@ -397,6 +398,84 @@
   </div>
 
   <!-- Policy / Information Modal -->
+  
+  <!-- Sell / Exchange (Trade-In) Modal -->
+  <div id="tradeInModal" class="hidden fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-gray-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-gray-900">Sell or Exchange Your Device / Appliance</h3>
+          <p class="text-xs text-gray-500 mt-0.5">Send your item details on WhatsApp for a quick cash offer or installment exchange quote.</p>
+        </div>
+        <button id="closeTradeInBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-500 font-bold text-lg leading-none">×</button>
+      </div>
+      <form id="tradeInForm" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2.5 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+            <input type="radio" name="tiType" value="Sell for Cash" checked class="accent-blue-700" />
+            <span class="font-semibold text-gray-800">Sell for Cash</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+            <input type="radio" name="tiType" value="Exchange for New Item" class="accent-blue-700" />
+            <span class="font-semibold text-gray-800">Exchange / Trade-In</span>
+          </label>
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Device / Appliance Name &amp; Model *</label>
+          <input id="tiItem" required placeholder="e.g. Samsung Galaxy A15 6/128 or Dawlance Fridge 9173" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Condition</label>
+            <select id="tiCond" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
+              <option>Like New (10/10)</option>
+              <option>Good (8-9/10)</option>
+              <option>Fair / Used</option>
+              <option>Brand New / Sealed</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Box / Accessories</label>
+            <select id="tiBox" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
+              <option>Full Box + Charger</option>
+              <option>Charger Only</option>
+              <option>Device Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">PTA Status (if Phone)</label>
+            <select id="tiPta" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
+              <option>PTA Approved</option>
+              <option>Non-PTA</option>
+              <option>Not Applicable</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Expected Price (PKR) *</label>
+            <input id="tiPrice" type="number" min="100" required placeholder="e.g. 25000" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Your Name *</label>
+            <input id="tiName" required placeholder="Full name" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">City *</label>
+            <input id="tiCity" required placeholder="e.g. Chowk Azam / Layyah" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Extra Details (optional)</label>
+          <textarea id="tiNotes" rows="2" placeholder="Any fault, warranty remaining, or item you want in exchange..." class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-[#25D366] text-white font-bold hover:opacity-90">Send Request on WhatsApp</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Track Order Modal -->
   <div id="trackModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-md p-5 space-y-4">
@@ -1109,6 +1188,34 @@
         pakpost: 'https://ep.gov.pk/track.asp'
       };
       window.open(urls[c] || 'account.html', '_blank', 'noopener,noreferrer');
+    });
+
+
+    const tiModal = document.getElementById('tradeInModal');
+    const openTi = () => tiModal.classList.remove('hidden');
+    const closeTi = () => tiModal.classList.add('hidden');
+    const tiBtnHdr = document.getElementById('openTradeInBtn');
+    const tiBtnFtr = document.getElementById('openTradeInFooterBtn');
+    if (tiBtnHdr) tiBtnHdr.addEventListener('click', openTi);
+    if (tiBtnFtr) tiBtnFtr.addEventListener('click', openTi);
+    document.getElementById('closeTradeInBtn').addEventListener('click', closeTi);
+    tiModal.addEventListener('click', (e) => { if (e.target === tiModal) closeTi(); });
+    document.getElementById('tradeInForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tType = (document.querySelector('input[name="tiType"]:checked') || {}).value || 'Sell for Cash';
+      const item = document.getElementById('tiItem').value.trim();
+      const cond = document.getElementById('tiCond').value;
+      const box = document.getElementById('tiBox').value;
+      const pta = document.getElementById('tiPta').value;
+      const price = document.getElementById('tiPrice').value.trim();
+      const name = document.getElementById('tiName').value.trim();
+      const city = document.getElementById('tiCity').value.trim();
+      const notes = document.getElementById('tiNotes').value.trim();
+      const rawPhone = (settings && settings.social_links && settings.social_links.whatsapp) || (settings && settings.phone) || '03287892826';
+      const waPhone = AG.cleanWaPhone(rawPhone) || '923287892826';
+      const msg = `Assalam-o-Alaikum Al Ghadeer Installments,\n*${tType} Request*\nItem: ${item}\nCondition: ${cond}\nAccessories: ${box}\nPTA Status: ${pta}\nExpected Price: Rs. ${Number(price || 0).toLocaleString('en-PK')}\nName: ${name}\nCity: ${city}${notes ? '\nNotes: ' + notes : ''}`;
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+      closeTi();
     });
 
     init();
