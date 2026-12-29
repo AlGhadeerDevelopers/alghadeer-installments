@@ -11,6 +11,29 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- Change Password Modal -->
+  <div id="changePwModal" class="hidden fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-sm p-5 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+        <h3 class="text-base font-bold text-gray-900">Change Password</h3>
+        <button id="closeChangePwBtn" type="button" class="w-7 h-7 rounded-lg hover:bg-gray-100 text-gray-500 font-bold">×</button>
+      </div>
+      <form id="changePwForm" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">New Password</label>
+          <input id="cpwNew" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Confirm New Password</label>
+          <input id="cpwConfirm" type="password" required minlength="6" placeholder="Re-enter new password" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <div id="cpwMsg" class="hidden p-2 rounded-lg text-xs font-medium"></div>
+        <button id="cpwSubmitBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Update Password</button>
+      </form>
+    </div>
+  </div>
+
   <script src="assets/config.js"></script>
   <script src="assets/app.js"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -43,6 +66,7 @@
         <h1 class="text-lg font-bold text-gray-900">Customer Sign In</h1>
         <p class="text-xs text-gray-500 mt-1">Manage your KYC verification, orders, and monthly installments.</p>
       </div>
+      <div id="authHashError" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 font-medium leading-relaxed"></div>
 
       <!-- Continue with Google (1-tap OAuth) -->
       <button id="googleAuthBtn" type="button" class="w-full mb-3 py-2.5 px-4 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 transition text-xs font-semibold text-gray-800 flex items-center justify-center gap-2.5 shadow-sm">
@@ -138,6 +162,28 @@
       </form>
     </section>
 
+    <!-- PASSWORD RECOVERY VIEW (MANDATORY NEW PASSWORD) -->
+    <section id="recoverySection" class="hidden max-w-md mx-auto card p-6 sm:p-8 space-y-4">
+      <div class="text-center">
+        <img src="assets/logo-full.png" alt="Al Ghadeer Installments" class="h-16 mx-auto object-contain mb-3" />
+        <h1 class="text-lg font-bold text-gray-900">Set New Password</h1>
+        <p class="text-xs text-gray-500 mt-1">Enter your new password below to complete account recovery.</p>
+      </div>
+      <form id="recoveryForm" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">New Password</label>
+          <input id="recNewPw" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Confirm New Password</label>
+          <input id="recConfirmPw" type="password" required minlength="6" placeholder="Re-enter new password" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+        </div>
+        <div id="recPwMsg" class="hidden p-2.5 rounded-lg text-xs font-medium"></div>
+        <button id="recSubmitBtn" type="submit" class="w-full btn-primary py-2.5 rounded-lg text-sm font-semibold">Save New Password</button>
+      </form>
+      <button id="recCancelBtn" type="button" class="w-full py-2 text-xs font-semibold text-gray-500 hover:text-gray-800">Cancel &amp; Sign Out</button>
+    </section>
+
     <!-- LOGGED-IN PORTAL VIEW -->
     <section id="portalSection" class="hidden space-y-5">
       <div class="card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
@@ -145,7 +191,10 @@
           <h1 id="welcomeName" class="text-lg font-bold text-gray-900">Welcome</h1>
           <p id="welcomeEmail" class="text-xs text-gray-500"></p>
         </div>
-        <div id="kycTopBadge"></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="kycTopBadge"></div>
+          <button id="openChangePwBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50">Change Password</button>
+        </div>
       </div>
 
       <!-- Portal Tabs -->
@@ -595,9 +644,44 @@
       area.classList.add('hidden');
     }
 
+    // Capture recovery & error flags from URL hash/search BEFORE Supabase clears them
+    const _initHashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const _initQueryParams = new URLSearchParams(window.location.search || '');
+    let inRecoveryMode = _initHashParams.get('type') === 'recovery' || _initQueryParams.get('type') === 'recovery';
+    const _authErrDesc = _initHashParams.get('error_description') || _initQueryParams.get('error_description') || '';
+    const _authErrCode = _initHashParams.get('error_code') || _initQueryParams.get('error_code') || '';
+    if (_authErrDesc || _authErrCode) {
+      const errBox = document.getElementById('authHashError');
+      if (errBox) {
+        const cleanMsg = decodeURIComponent(String(_authErrDesc).replace(/\+/g, ' ')) || 'This link is invalid or has expired.';
+        errBox.textContent = (_authErrCode === 'otp_expired' ? 'Reset / login link expired or already used. Please request a fresh link below. ' : '') + cleanMsg;
+        errBox.classList.remove('hidden');
+      }
+      try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+    }
+
+    function showRecoveryScreen() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('portalSection').classList.add('hidden');
+      document.getElementById('recoverySection').classList.remove('hidden');
+      document.getElementById('signOutBtn').classList.add('hidden');
+    }
+
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        inRecoveryMode = true;
+        showRecoveryScreen();
+      }
+    });
+
     async function checkAuth() {
       const session = await AG.getSession();
       user = session?.user || null;
+      if (inRecoveryMode && user) {
+        showRecoveryScreen();
+        return;
+      }
+      document.getElementById('recoverySection').classList.add('hidden');
       document.getElementById('authSection').classList.toggle('hidden', !!user);
       document.getElementById('portalSection').classList.toggle('hidden', !user);
       document.getElementById('signOutBtn').classList.toggle('hidden', !user);
@@ -877,6 +961,95 @@
         }
       });
     }
+
+    // Recovery Form Handler (forces real password update via Supabase updateUser)
+    document.getElementById('recoveryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById('recNewPw').value;
+      const cf = document.getElementById('recConfirmPw').value;
+      const msgEl = document.getElementById('recPwMsg');
+      const btn = document.getElementById('recSubmitBtn');
+      msgEl.classList.add('hidden');
+      if (pw.length < 6) {
+        msgEl.className = 'p-2.5 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-700';
+        msgEl.textContent = 'Password must be at least 6 characters.';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+      if (pw !== cf) {
+        msgEl.className = 'p-2.5 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-700';
+        msgEl.textContent = 'Passwords do not match. Please try again.';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+      btn.disabled = true; btn.textContent = 'Saving...';
+      try {
+        const { error } = await sb.auth.updateUser({ password: pw });
+        if (error) throw error;
+        inRecoveryMode = false;
+        try { history.replaceState(null, '', window.location.pathname); } catch (err) {}
+        AG.toast('New password saved! You are now signed in.', 'success');
+        document.getElementById('recNewPw').value = '';
+        document.getElementById('recConfirmPw').value = '';
+        await checkAuth();
+      } catch (err) {
+        msgEl.className = 'p-2.5 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-700';
+        msgEl.textContent = err.message || 'Could not update password. Please request a fresh reset link.';
+        msgEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Save New Password';
+      }
+    });
+    document.getElementById('recCancelBtn').addEventListener('click', async () => {
+      inRecoveryMode = false;
+      try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+      await sb.auth.signOut();
+      await checkAuth();
+    });
+
+    // In-Portal Change Password Modal
+    const cpwModal = document.getElementById('changePwModal');
+    document.getElementById('openChangePwBtn').addEventListener('click', () => {
+      document.getElementById('cpwMsg').classList.add('hidden');
+      document.getElementById('cpwNew').value = '';
+      document.getElementById('cpwConfirm').value = '';
+      cpwModal.classList.remove('hidden');
+    });
+    document.getElementById('closeChangePwBtn').addEventListener('click', () => cpwModal.classList.add('hidden'));
+    cpwModal.addEventListener('click', (e) => { if (e.target === cpwModal) cpwModal.classList.add('hidden'); });
+    document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById('cpwNew').value;
+      const cf = document.getElementById('cpwConfirm').value;
+      const msgEl = document.getElementById('cpwMsg');
+      const btn = document.getElementById('cpwSubmitBtn');
+      msgEl.classList.add('hidden');
+      if (pw.length < 6) {
+        msgEl.className = 'p-2 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-700';
+        msgEl.textContent = 'Password must be at least 6 characters.';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+      if (pw !== cf) {
+        msgEl.className = 'p-2 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-700';
+        msgEl.textContent = 'Passwords do not match.';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+      btn.disabled = true; btn.textContent = 'Updating...';
+      try {
+        const { error } = await sb.auth.updateUser({ password: pw });
+        if (error) throw error;
+        AG.toast('Password updated successfully!', 'success');
+        cpwModal.classList.add('hidden');
+      } catch (err) {
+        msgEl.className = 'p-2 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-700';
+        msgEl.textContent = err.message || 'Could not update password.';
+        msgEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Update Password';
+      }
+    });
   </script>
 </body>
 </html>
