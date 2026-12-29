@@ -26,6 +26,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/config.js"></script>
   <script src="assets/app.js"></script>
+  <style>
+    .product-card-polish { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+    .product-card-polish:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -10px rgba(17, 24, 39, 0.12); border-color: #cbd5e1; }
+    .product-card-polish img { transition: transform 0.25s ease; }
+    .product-card-polish:hover img { transform: scale(1.03); }
+    @keyframes agShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .ag-skeleton { background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%); background-size: 200% 100%; animation: agShimmer 1.3s ease-in-out infinite; }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -124,12 +132,21 @@
           <p id="productCountText" class="text-xs text-gray-500">Loading products...</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="savedFilterBtn" type="button" class="text-xs bg-white border border-gray-200 text-gray-700 rounded-lg px-3 py-2 hover:bg-gray-50 transition inline-flex items-center gap-1.5 font-semibold" title="Show saved items">
+            <svg class="w-3.5 h-3.5 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>Saved</span>
+            <span id="savedCountBadge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600 font-bold">0</span>
+          </button>
           <select id="budgetSelect" class="text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 ring-accent">
             <option value="0">Any Monthly Budget</option>
             <option value="3000">Under Rs. 3,000 / mo</option>
             <option value="5000">Under Rs. 5,000 / mo</option>
             <option value="10000">Under Rs. 10,000 / mo</option>
+            <option value="15000">Under Rs. 15,000 / mo</option>
             <option value="20000">Under Rs. 20,000 / mo</option>
+            <option value="30000">Under Rs. 30,000 / mo</option>
+            <option value="50000">Under Rs. 50,000 / mo</option>
+            <option value="50001">Rs. 50,000+ / mo</option>
           </select>
           <select id="sortSelect" class="text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 ring-accent">
             <option value="newest">Sort: Newest</option>
@@ -139,7 +156,7 @@
         </div>
       </div>
 
-      <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+      <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div></div>
 
       <div id="emptyCatalog" class="hidden card p-10 text-center">
         <div class="text-sm font-semibold text-gray-900">No products found</div>
@@ -404,7 +421,7 @@
     <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-2 border-b border-gray-100 pb-3">
         <div>
-          <h3 class="text-base font-bold text-gray-900">Sell or Exchange Your Device / Appliance</h3>
+          <h3 class="text-base font-bold text-gray-900">Sell or Exchange Any Product</h3>
           <p class="text-xs text-gray-500 mt-0.5">Send your item details on WhatsApp for a quick cash offer or installment exchange quote.</p>
         </div>
         <button id="closeTradeInBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-500 font-bold text-lg leading-none">×</button>
@@ -421,8 +438,19 @@
           </label>
         </div>
         <div>
-          <label class="block font-semibold text-gray-700 mb-1">Device / Appliance Name &amp; Model *</label>
-          <input id="tiItem" required placeholder="e.g. Samsung Galaxy A15 6/128 or Dawlance Fridge 9173" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+          <label class="block font-semibold text-gray-700 mb-1">Product Category *</label>
+          <select id="tiCategory" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
+            <option value="Mobile Phone">Mobile Phone</option>
+            <option value="Laptop / PC / Printer">Laptop / PC / Printer</option>
+            <option value="Home Appliance">Home Appliance (Fridge / AC / TV / Washing Machine)</option>
+            <option value="Bike / Motorcycle">Bike / Motorcycle</option>
+            <option value="Solar / Inverter / Battery">Solar / Inverter / Battery</option>
+            <option value="Other Item">Other Item</option>
+          </select>
+        </div>
+        <div>
+          <label id="tiItemLabel" class="block font-semibold text-gray-700 mb-1">Brand, Name &amp; Model *</label>
+          <input id="tiItem" required placeholder="e.g. Samsung Galaxy A15 6/128, Honda CD70, Dawlance Fridge..." class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -435,7 +463,7 @@
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">Box / Accessories</label>
+            <label id="tiBoxLabel" class="block font-semibold text-gray-700 mb-1">Box / Accessories / Papers</label>
             <select id="tiBox" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
               <option>Full Box + Charger</option>
               <option>Charger Only</option>
@@ -444,12 +472,12 @@
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">PTA Status (if Phone)</label>
+          <div id="tiPtaWrap">
+            <label class="block font-semibold text-gray-700 mb-1">PTA Status</label>
             <select id="tiPta" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
               <option>PTA Approved</option>
               <option>Non-PTA</option>
-              <option>Not Applicable</option>
+              <option>JV / Locked</option>
             </select>
           </div>
           <div>
@@ -549,6 +577,8 @@
       if (wishlist.includes(id)) wishlist = wishlist.filter((x) => x !== id);
       else wishlist.push(id);
       try { localStorage.setItem('ag_wishlist_v1', JSON.stringify(wishlist)); } catch (e) {}
+      const sb = document.getElementById('savedCountBadge');
+      if (sb) sb.textContent = wishlist.length;
       renderProducts();
     }
 
@@ -596,11 +626,15 @@
       const sort = document.getElementById('sortSelect').value;
       const maxMo = Number(document.getElementById('budgetSelect').value || 0);
       let list = products.filter((p) => p.is_active !== false);
+      if (showSavedOnly) {
+        list = list.filter((p) => wishlist.includes(String(p.id)));
+      }
       if (maxMo > 0) {
         list = list.filter((p) => {
           const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
           const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
-          return AG.calcPlan(p.price, adv, mk, 12).monthly <= maxMo;
+          const mo = AG.calcPlan(p.price, adv, mk, 12).monthly;
+          return maxMo === 50001 ? mo >= 50000 : mo <= maxMo;
         });
       }
       if (activeCategory !== 'All') list = list.filter((p) => p.category === activeCategory);
@@ -1200,20 +1234,58 @@
     if (tiBtnFtr) tiBtnFtr.addEventListener('click', openTi);
     document.getElementById('closeTradeInBtn').addEventListener('click', closeTi);
     tiModal.addEventListener('click', (e) => { if (e.target === tiModal) closeTi(); });
+    const savedBtn = document.getElementById('savedFilterBtn');
+    const savedBadge = document.getElementById('savedCountBadge');
+    if (savedBadge) savedBadge.textContent = wishlist.length;
+    if (savedBtn) {
+      savedBtn.addEventListener('click', () => {
+        showSavedOnly = !showSavedOnly;
+        savedBtn.className = showSavedOnly
+          ? 'text-xs bg-red-50 border border-red-300 text-red-700 rounded-lg px-3 py-2 transition inline-flex items-center gap-1.5 font-semibold'
+          : 'text-xs bg-white border border-gray-200 text-gray-700 rounded-lg px-3 py-2 hover:bg-gray-50 transition inline-flex items-center gap-1.5 font-semibold';
+        renderProducts();
+      });
+    }
+
+    const tiCatEl = document.getElementById('tiCategory');
+    const tiBoxEl = document.getElementById('tiBox');
+    const tiPtaWrap = document.getElementById('tiPtaWrap');
+    const tiBoxLabel = document.getElementById('tiBoxLabel');
+    const tiItemEl = document.getElementById('tiItem');
+    const syncTradeInFields = () => {
+      const cat = tiCatEl.value;
+      const isPhone = cat === 'Mobile Phone';
+      tiPtaWrap.classList.toggle('hidden', !isPhone);
+      const map = {
+        'Mobile Phone': { lbl: 'Box / Accessories', ph: 'e.g. Samsung Galaxy A15 6/128', opts: ['Full Box + Charger', 'Charger Only', 'Device Only'] },
+        'Laptop / PC / Printer': { lbl: 'Charger / Box / Bag', ph: 'e.g. HP EliteBook 840 G5 i5 8GB/256GB', opts: ['Original Charger + Box', 'Original Charger Only', 'Device Only'] },
+        'Home Appliance': { lbl: 'Warranty / Box / Remote', ph: 'e.g. Dawlance Fridge 91999 or Haier 1.5 Ton AC', opts: ['Box + Warranty Card', 'Warranty Card / Remote', 'Unit Only'] },
+        'Bike / Motorcycle': { lbl: 'Registration / File', ph: 'e.g. Honda CD70 2023 or CG125', opts: ['Complete File + Smart Card', 'File + Copy Only', 'Open Letter'] },
+        'Solar / Inverter / Battery': { lbl: 'Warranty / Receipt', ph: 'e.g. Longi 580W Panels / Inverex 3.2kW', opts: ['Warranty Card + Invoice', 'Invoice Only', 'Item Only'] },
+        'Other Item': { lbl: 'Box / Warranty / Papers', ph: 'Enter product brand, name & model', opts: ['Complete Box & Papers', 'Partial Accessories', 'Item Only'] }
+      };
+      const cfg = map[cat] || map['Other Item'];
+      tiBoxLabel.textContent = cfg.lbl;
+      tiItemEl.placeholder = cfg.ph;
+      tiBoxEl.innerHTML = cfg.opts.map((o) => `<option>${o}</option>`).join('');
+    };
+    if (tiCatEl) { tiCatEl.addEventListener('change', syncTradeInFields); syncTradeInFields(); }
+
     document.getElementById('tradeInForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const tType = (document.querySelector('input[name="tiType"]:checked') || {}).value || 'Sell for Cash';
+      const cat = tiCatEl ? tiCatEl.value : 'Product';
       const item = document.getElementById('tiItem').value.trim();
       const cond = document.getElementById('tiCond').value;
       const box = document.getElementById('tiBox').value;
-      const pta = document.getElementById('tiPta').value;
+      const pta = cat === 'Mobile Phone' ? document.getElementById('tiPta').value : '';
       const price = document.getElementById('tiPrice').value.trim();
       const name = document.getElementById('tiName').value.trim();
       const city = document.getElementById('tiCity').value.trim();
       const notes = document.getElementById('tiNotes').value.trim();
       const rawPhone = (settings && settings.social_links && settings.social_links.whatsapp) || (settings && settings.phone) || '03287892826';
       const waPhone = AG.cleanWaPhone(rawPhone) || '923287892826';
-      const msg = `Assalam-o-Alaikum Al Ghadeer Installments,\n*${tType} Request*\nItem: ${item}\nCondition: ${cond}\nAccessories: ${box}\nPTA Status: ${pta}\nExpected Price: Rs. ${Number(price || 0).toLocaleString('en-PK')}\nName: ${name}\nCity: ${city}${notes ? '\nNotes: ' + notes : ''}`;
+      const msg = `Assalam-o-Alaikum Al Ghadeer Installments,\n*${tType} Request (${cat})*\nItem: ${item}\nCondition: ${cond}\nAccessories/Papers: ${box}${pta ? '\nPTA Status: ' + pta : ''}\nExpected Price: Rs. ${Number(price || 0).toLocaleString('en-PK')}\nName: ${name}\nCity: ${city}${notes ? '\nNotes: ' + notes : ''}`;
       window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
       closeTi();
     });
