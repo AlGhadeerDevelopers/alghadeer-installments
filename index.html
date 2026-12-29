@@ -24,6 +24,53 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- Floating Compare Bar -->
+  <div id="compareBar" class="hidden fixed bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 z-40 bg-gray-900 text-white rounded-full shadow-xl px-4 py-2 flex items-center gap-3 text-xs">
+    <span id="compareCountText" class="font-semibold">0 selected</span>
+    <button id="openCompareModalBtn" type="button" class="px-3 py-1 rounded-full bg-accent text-white font-bold hover:opacity-90">Compare</button>
+    <button id="clearCompareBtn" type="button" class="text-gray-300 hover:text-white font-semibold">Clear</button>
+  </div>
+
+  <!-- Side-by-Side Compare Modal -->
+  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-gray-900">Compare Products Side-by-Side</h3>
+          <p class="text-xs text-gray-500">12-month installment estimates using each product's default advance &amp; markup.</p>
+        </div>
+        <button id="closeCompareModalBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-500 font-bold text-lg leading-none">×</button>
+      </div>
+      <div id="compareTableWrap" class="overflow-x-auto"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Sticky Bottom Navigation (Daraz/Amazon app feel) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 grid grid-cols-5 text-[10px] font-semibold text-gray-600">
+    <a href="index.html" class="py-2 flex flex-col items-center gap-0.5 text-accent">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </a>
+    <button id="mNavSearch" type="button" class="py-2 flex flex-col items-center gap-0.5 hover:text-accent">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Search</span>
+    </button>
+    <button id="mNavSaved" type="button" class="py-2 flex flex-col items-center gap-0.5 hover:text-accent">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      <span>Saved</span>
+    </button>
+    <button id="mNavCart" type="button" class="py-2 flex flex-col items-center gap-0.5 hover:text-accent relative">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+      <span>Cart</span>
+      <span id="mNavCartBadge" class="hidden absolute top-1 right-4 min-w-[14px] h-[14px] px-1 rounded-full bg-accent text-white text-[9px] font-bold flex items-center justify-center">0</span>
+    </button>
+    <a href="account.html" class="py-2 flex flex-col items-center gap-0.5 hover:text-accent">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <span>Account</span>
+    </a>
+  </nav>
+
   <script src="assets/config.js"></script>
   <script src="assets/app.js"></script>
   <style>
@@ -52,7 +99,8 @@
       <div class="flex-1 max-w-md mx-2">
         <div class="relative">
           <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="searchInput" type="search" placeholder="Search phones, laptops, ACs, solar..." class="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg ring-accent" />
+          <input id="searchInput" type="search" autocomplete="off" placeholder="Search phones, laptops, ACs, solar..." class="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg ring-accent" />
+          <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-gray-200 rounded-xl shadow-xl z-50 max-h-80 overflow-y-auto divide-y divide-gray-100"></div>
         </div>
       </div>
 
@@ -161,6 +209,15 @@
       <div id="emptyCatalog" class="hidden card p-10 text-center">
         <div class="text-sm font-semibold text-gray-900">No products found</div>
         <p class="text-xs text-gray-500 mt-1">Try another search or category, or check back shortly for new stock.</p>
+      </div>
+
+      <!-- Recently Viewed Strip -->
+      <div id="recentSection" class="hidden pt-6 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-bold text-gray-900">Recently Viewed</h3>
+          <button id="clearRecentBtn" type="button" class="text-[11px] font-semibold text-gray-500 hover:text-gray-800">Clear</button>
+        </div>
+        <div id="recentStrip" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
     </section>
   </main>
@@ -279,6 +336,10 @@
                 <span id="pmAdvPctLabel" class="font-bold text-accent">20%</span>
               </div>
               <input id="pmAdvSlider" type="range" min="10" max="70" step="5" value="20" class="w-full" />
+              <div class="flex items-center justify-between gap-2 mt-2">
+                <label for="pmAdvRsInput" class="text-[11px] text-gray-600 font-medium">Or enter custom advance (Rs.)</label>
+                <input id="pmAdvRsInput" type="number" min="0" step="500" placeholder="e.g. 15000" class="w-32 px-2.5 py-1 text-xs font-semibold text-right border border-gray-200 rounded-lg bg-white ring-accent" />
+              </div>
             </div>
 
             <div>
@@ -296,8 +357,21 @@
               </div>
               <div class="flex justify-between text-[11px] text-gray-500"><span>Total Payable</span><span id="pmTotal">Rs. 0</span></div>
             </div>
+
+            <div class="border-t border-gray-200 pt-2.5">
+              <div class="text-[11px] font-semibold text-gray-600 mb-1.5">Compare All Tenures (click a row to select)</div>
+              <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                <table class="w-full text-[11px] text-left">
+                  <thead class="bg-gray-50 text-gray-600">
+                    <tr><th class="px-2 py-1.5">Tenure</th><th class="px-2 py-1.5">Monthly</th><th class="px-2 py-1.5 text-right">Total</th></tr>
+                  </thead>
+                  <tbody id="pmPlanTableBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
+          <a id="pmNotifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-3 w-full py-2.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 text-center hover:bg-amber-100 transition">Out of Stock — Notify Me on WhatsApp</a>
           <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button id="pmAddCartBtn" type="button" class="btn-primary py-2.5 rounded-lg text-sm font-semibold">Add to Cart</button>
             <a id="pmCashBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-lg text-sm font-semibold border border-green-600 bg-green-50 text-green-800 text-center hover:bg-green-100 transition">Buy on Cash (0% Markup)</a>
@@ -569,6 +643,102 @@
       whatsapp: '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.78 13.99c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.2-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.66.78 1.95.92.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/></svg>'
     };
 
+
+    let compareIds = [];
+    let recentIds = [];
+    try { recentIds = JSON.parse(localStorage.getItem('ag_recent_v1') || '[]').map(String).slice(0, 6); } catch (e) { recentIds = []; }
+
+    function pushRecent(pid) {
+      const id = String(pid);
+      recentIds = [id, ...recentIds.filter((x) => x !== id)].slice(0, 6);
+      try { localStorage.setItem('ag_recent_v1', JSON.stringify(recentIds)); } catch (e) {}
+      renderRecentStrip();
+    }
+    function renderRecentStrip() {
+      const sec = document.getElementById('recentSection');
+      const strip = document.getElementById('recentStrip');
+      if (!sec || !strip) return;
+      const items = recentIds.map((id) => products.find((p) => String(p.id) === id)).filter(Boolean);
+      if (!items.length) { sec.classList.add('hidden'); return; }
+      sec.classList.remove('hidden');
+      strip.innerHTML = items.map((p) => {
+        const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+        const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+        const pl = AG.calcPlan(p.price, adv, mk, 12);
+        const img = p.image_url || 'assets/logo-icon.png';
+        return `<button type="button" data-recpid="${AG.esc(p.id)}" class="shrink-0 w-36 sm:w-40 text-left card p-2 hover:border-accent transition">
+          <div class="aspect-square bg-gray-50 rounded-lg overflow-hidden mb-1.5 flex items-center justify-center p-1">
+            <img src="${AG.esc(img)}" alt="${AG.esc(p.name)}" class="w-full h-full object-contain" />
+          </div>
+          <div class="text-[11px] font-semibold text-gray-900 line-clamp-1">${AG.esc(p.name)}</div>
+          <div class="text-[10px] font-bold text-accent mt-0.5">From ${AG.fmtPkr(pl.monthly)}/mo</div>
+        </button>`;
+      }).join('');
+      strip.querySelectorAll('[data-recpid]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const prod = products.find((x) => String(x.id) === b.dataset.recpid);
+          if (prod) openProductModal(prod);
+        });
+      });
+    }
+
+    function updateCompareBar() {
+      const bar = document.getElementById('compareBar');
+      const txt = document.getElementById('compareCountText');
+      if (!bar || !txt) return;
+      if (!compareIds.length) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      txt.textContent = `${compareIds.length}/3 selected`;
+    }
+    function toggleCompare(pid) {
+      const id = String(pid);
+      if (compareIds.includes(id)) compareIds = compareIds.filter((x) => x !== id);
+      else {
+        if (compareIds.length >= 3) { AG.toast('You can compare up to 3 products at once', 'error'); return; }
+        compareIds.push(id);
+      }
+      updateCompareBar();
+      renderProducts();
+    }
+    function openCompareModal() {
+      const items = compareIds.map((id) => products.find((p) => String(p.id) === id)).filter(Boolean);
+      if (!items.length) return;
+      const plans = items.map((p) => {
+        const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+        const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+        return { p, adv, mk, pl: AG.calcPlan(p.price, adv, mk, 12) };
+      });
+      const wrap = document.getElementById('compareTableWrap');
+      wrap.innerHTML = `<table class="w-full text-xs text-left border border-gray-200 rounded-xl overflow-hidden">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="p-2.5 border-b border-gray-200 text-gray-500 w-32">Feature</th>
+            ${plans.map(({ p }) => `<th class="p-2.5 border-b border-l border-gray-200 text-center">
+              <img src="${AG.esc(p.image_url || 'assets/logo-icon.png')}" class="w-16 h-16 mx-auto object-contain mb-1" />
+              <div class="font-bold text-gray-900 line-clamp-2">${AG.esc(p.name)}</div>
+            </th>`).join('')}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr><td class="p-2.5 font-semibold text-gray-600">Category</td>${plans.map(({ p }) => `<td class="p-2.5 border-l border-gray-100 text-center">${AG.esc(p.category || '—')}</td>`).join('')}</tr>
+          <tr><td class="p-2.5 font-semibold text-gray-600">Cash Price</td>${plans.map(({ pl }) => `<td class="p-2.5 border-l border-gray-100 text-center font-bold text-gray-900">${AG.fmtPkr(pl.cash)}</td>`).join('')}</tr>
+          <tr><td class="p-2.5 font-semibold text-gray-600">Min Advance</td>${plans.map(({ adv, pl }) => `<td class="p-2.5 border-l border-gray-100 text-center">${AG.fmtPkr(pl.advanceAmt)} (${adv}%)</td>`).join('')}</tr>
+          <tr><td class="p-2.5 font-semibold text-gray-600">Monthly (12 mo)</td>${plans.map(({ pl }) => `<td class="p-2.5 border-l border-gray-100 text-center font-extrabold text-accent">${AG.fmtPkr(pl.monthly)}/mo</td>`).join('')}</tr>
+          <tr><td class="p-2.5 font-semibold text-gray-600">Total Payable</td>${plans.map(({ pl }) => `<td class="p-2.5 border-l border-gray-100 text-center">${AG.fmtPkr(pl.totalPayable)}</td>`).join('')}</tr>
+          <tr><td class="p-2.5 font-semibold text-gray-600">Stock</td>${plans.map(({ p }) => `<td class="p-2.5 border-l border-gray-100 text-center">${Number(p.stock) > 0 ? '<span class="text-green-700 font-semibold">In Stock (' + Number(p.stock) + ')</span>' : '<span class="text-red-600 font-semibold">Out of Stock</span>'}</td>`).join('')}</tr>
+          <tr><td class="p-2.5 font-semibold text-gray-600">Action</td>${plans.map(({ p }) => `<td class="p-2.5 border-l border-gray-100 text-center"><button type="button" data-cmppick="${AG.esc(p.id)}" class="btn-primary px-3 py-1.5 rounded-lg text-[11px] font-semibold">View Plan</button></td>`).join('')}</tr>
+        </tbody>
+      </table>`;
+      wrap.querySelectorAll('[data-cmppick]').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.getElementById('compareModal').classList.add('hidden');
+          const prod = products.find((x) => String(x.id) === b.dataset.cmppick);
+          if (prod) openProductModal(prod);
+        });
+      });
+      document.getElementById('compareModal').classList.remove('hidden');
+    }
+
     let wishlist = [];
     try { wishlist = JSON.parse(localStorage.getItem('ag_wishlist_v1') || '[]').map(String); } catch (e) { wishlist = []; }
     let showSavedOnly = false;
@@ -672,7 +842,8 @@
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 Quick View
               </button>
-              ${!inStock ? '<span class="absolute top-2 left-2 badge badge-rejected">Out of Stock</span>' : ''}
+              ${!inStock ? '<span class="absolute top-2 left-2 badge badge-rejected">Out of Stock</span>' : (Number(p.stock) > 0 && Number(p.stock) <= 2 ? `<span class="absolute top-2 left-2 text-[10px] font-semibold bg-amber-500 text-white px-2 py-0.5 rounded">Only ${Number(p.stock)} left</span>` : '')}
+              <button type="button" data-cmp="${AG.esc(p.id)}" aria-label="Compare product" class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-white/95 border ${compareIds.includes(String(p.id)) ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-600'} text-[10px] hover:border-accent hover:text-accent transition">${compareIds.includes(String(p.id)) ? '✓ Comparing' : '+ Compare'}</button>
               <button type="button" data-wish="${AG.esc(p.id)}" aria-label="Save item" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 border border-gray-200 flex items-center justify-center shadow-sm hover:scale-105 transition ${wishlist.includes(String(p.id)) ? 'text-red-600' : 'text-gray-400'}">
                 <svg class="w-3.5 h-3.5" fill="${wishlist.includes(String(p.id)) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
               </button>
@@ -689,6 +860,12 @@
         `;
       }).join('');
 
+      grid.querySelectorAll('[data-cmp]').forEach((cb) => {
+        cb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleCompare(cb.dataset.cmp);
+        });
+      });
       grid.querySelectorAll('[data-wish]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -705,6 +882,17 @@
 
     function openProductModal(p) {
       currentProduct = p;
+      pushRecent(p.id);
+      const notifyBtn = document.getElementById('pmNotifyBtn');
+      const addCartBtnEl = document.getElementById('pmAddCartBtn');
+      if (notifyBtn && addCartBtnEl) {
+        const oos = Number(p.stock) <= 0;
+        notifyBtn.classList.toggle('hidden', !oos);
+        addCartBtnEl.disabled = oos;
+        addCartBtnEl.classList.toggle('opacity-50', oos);
+        const waPhoneOos = AG.cleanWaPhone((settings && settings.social_links && settings.social_links.whatsapp) || settings.phone || '03287892826');
+        notifyBtn.href = `https://wa.me/${waPhoneOos}?text=${encodeURIComponent('Assalam-o-Alaikum, please notify me when ' + p.name + ' is back in stock. — Al Ghadeer Installments')}`;
+      }
       const gallery = [...new Set(getProductGallery(p).filter(Boolean))];
       const variants = getProductVariants(p);
       selectedVariant = variants.length ? variants[0] : null;
@@ -804,6 +992,34 @@
       document.getElementById('pmMarkup').textContent = `${AG.fmtPkr(plan.markupAmt)} (${mkPct}%)`;
       document.getElementById('pmMonthly').textContent = `${AG.fmtPkr(plan.monthly)} / mo`;
       document.getElementById('pmTotal').textContent = AG.fmtPkr(plan.totalPayable);
+      const rsInput = document.getElementById('pmAdvRsInput');
+      if (rsInput && document.activeElement !== rsInput) rsInput.value = plan.advanceAmt;
+      const ptBody = document.getElementById('pmPlanTableBody');
+      if (ptBody) {
+        const tList = Array.isArray(settings.tenures) && settings.tenures.length ? settings.tenures : [3, 6, 9, 12];
+        ptBody.innerHTML = tList.map((m) => {
+          const rowPl = AG.calcPlan(basePrice, advPct, mkPct, Number(m));
+          const active = Number(m) === Number(selectedTenure);
+          return `<tr data-tenrow="${Number(m)}" class="cursor-pointer ${active ? 'bg-blue-50 text-accent font-bold' : 'hover:bg-gray-50'}">
+            <td class="px-2 py-1.5">${Number(m)} Months</td>
+            <td class="px-2 py-1.5">${AG.fmtPkr(rowPl.monthly)}/mo</td>
+            <td class="px-2 py-1.5 text-right">${AG.fmtPkr(rowPl.totalPayable)}</td>
+          </tr>`;
+        }).join('');
+        ptBody.querySelectorAll('[data-tenrow]').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            selectedTenure = Number(tr.dataset.tenrow);
+            const tWrap = document.getElementById('pmTenureBtns');
+            if (tWrap) {
+              tWrap.querySelectorAll('button').forEach((btn) => {
+                const isAct = Number(btn.textContent.replace(/\D/g, '')) === selectedTenure;
+                btn.className = isAct ? 'py-2 rounded-lg text-xs font-bold btn-primary' : 'py-2 rounded-lg text-xs font-semibold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50';
+              });
+            }
+            recalcModalPlan();
+          });
+        });
+      }
 
       const waPhone = AG.cleanWaPhone(settings.phone);
       const label = selectedVariant ? `${currentProduct.name} (${selectedVariant.label})` : currentProduct.name;
@@ -1244,6 +1460,7 @@
           ? 'text-xs bg-red-50 border border-red-300 text-red-700 rounded-lg px-3 py-2 transition inline-flex items-center gap-1.5 font-semibold'
           : 'text-xs bg-white border border-gray-200 text-gray-700 rounded-lg px-3 py-2 hover:bg-gray-50 transition inline-flex items-center gap-1.5 font-semibold';
         renderProducts();
+      renderRecentStrip();
       });
     }
 
@@ -1289,6 +1506,93 @@
       window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
       closeTi();
     });
+
+
+    // Pack 3 Listeners: Live Search Dropdown
+    const sInputEl = document.getElementById('searchInput');
+    const sDropEl = document.getElementById('searchDropdown');
+    const renderSearchDrop = () => {
+      if (!sDropEl) return;
+      const q = (sInputEl.value || '').trim().toLowerCase();
+      if (!q) { sDropEl.classList.add('hidden'); sDropEl.innerHTML = ''; return; }
+      const matches = products.filter((p) => p.is_active !== false && (
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q)
+      )).slice(0, 6);
+      if (!matches.length) {
+        sDropEl.innerHTML = '<div class="p-3 text-xs text-gray-500 text-center">No matching products found</div>';
+        sDropEl.classList.remove('hidden');
+        return;
+      }
+      sDropEl.innerHTML = matches.map((p) => {
+        const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+        const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+        const pl = AG.calcPlan(p.price, adv, mk, 12);
+        return `<button type="button" data-srchpid="${AG.esc(p.id)}" class="w-full p-2.5 flex items-center gap-3 text-left hover:bg-gray-50 transition">
+          <img src="${AG.esc(p.image_url || 'assets/logo-icon.png')}" class="w-10 h-10 object-contain rounded border border-gray-100 bg-white shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-semibold text-gray-900 truncate">${AG.esc(p.name)}</div>
+            <div class="text-[11px] text-gray-500">Cash ${AG.fmtPkr(pl.cash)} • <span class="text-accent font-bold">From ${AG.fmtPkr(pl.monthly)}/mo</span></div>
+          </div>
+        </button>`;
+      }).join('');
+      sDropEl.classList.remove('hidden');
+      sDropEl.querySelectorAll('[data-srchpid]').forEach((b) => {
+        b.addEventListener('click', () => {
+          sDropEl.classList.add('hidden');
+          const prod = products.find((x) => String(x.id) === b.dataset.srchpid);
+          if (prod) openProductModal(prod);
+        });
+      });
+    };
+    if (sInputEl) {
+      sInputEl.addEventListener('input', renderSearchDrop);
+      sInputEl.addEventListener('focus', renderSearchDrop);
+      sInputEl.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sDropEl) sDropEl.classList.add('hidden'); });
+    }
+    document.addEventListener('click', (e) => {
+      if (sDropEl && sInputEl && !sDropEl.contains(e.target) && e.target !== sInputEl) sDropEl.classList.add('hidden');
+    });
+
+    // Custom Advance (Rs.) input synced to slider
+    const advRsEl = document.getElementById('pmAdvRsInput');
+    if (advRsEl) {
+      advRsEl.addEventListener('input', () => {
+        if (!currentProduct) return;
+        const basePrice = selectedVariant && Number(selectedVariant.price) > 0 ? Number(selectedVariant.price) : Number(currentProduct.price || 0);
+        if (basePrice <= 0) return;
+        const entered = Number(advRsEl.value || 0);
+        const minPct = Number(currentProduct.min_advance_pct ?? settings.min_advance_pct ?? 20);
+        const rawPct = Math.round((entered / basePrice) * 100);
+        const clamped = Math.max(minPct, Math.min(70, rawPct));
+        const slider = document.getElementById('pmAdvSlider');
+        if (slider) slider.value = clamped;
+        recalcModalPlan();
+      });
+    }
+
+    // Compare bar & modal events
+    const cmpOpenBtn = document.getElementById('openCompareModalBtn');
+    const cmpClearBtn = document.getElementById('clearCompareBtn');
+    const cmpCloseBtn = document.getElementById('closeCompareModalBtn');
+    const cmpModal = document.getElementById('compareModal');
+    if (cmpOpenBtn) cmpOpenBtn.addEventListener('click', openCompareModal);
+    if (cmpClearBtn) cmpClearBtn.addEventListener('click', () => { compareIds = []; updateCompareBar(); renderProducts(); });
+    if (cmpCloseBtn) cmpCloseBtn.addEventListener('click', () => cmpModal.classList.add('hidden'));
+    if (cmpModal) cmpModal.addEventListener('click', (e) => { if (e.target === cmpModal) cmpModal.classList.add('hidden'); });
+
+    // Recently Viewed clear
+    const clrRec = document.getElementById('clearRecentBtn');
+    if (clrRec) clrRec.addEventListener('click', () => { recentIds = []; try { localStorage.removeItem('ag_recent_v1'); } catch (e) {} renderRecentStrip(); });
+
+    // Mobile Bottom Nav triggers
+    const mSearch = document.getElementById('mNavSearch');
+    const mSaved = document.getElementById('mNavSaved');
+    const mCart = document.getElementById('mNavCart');
+    if (mSearch && sInputEl) mSearch.addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => sInputEl.focus(), 250); });
+    if (mSaved) mSaved.addEventListener('click', () => { const b = document.getElementById('savedFilterBtn'); if (b) { b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+    if (mCart) mCart.addEventListener('click', () => { const b = document.getElementById('openCartBtn'); if (b) b.click(); });
 
     init();
   })();
