@@ -1937,7 +1937,6 @@
     });
 
     checkAdminSession();
-  })();
 
     const expForm = document.getElementById('expenseForm');
     if (expForm) {
@@ -2062,6 +2061,8 @@
       await sb.auth.signOut();
       await checkAdminSession();
     });
+
+  })();
   </script>
 </body>
 </html>

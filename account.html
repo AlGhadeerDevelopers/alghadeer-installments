@@ -946,7 +946,6 @@
       AG.applyBranding(settings);
       await checkAuth();
     })();
-  })();
 
     const copyPayBtn = document.getElementById('copyPayInfoBtn');
     if (copyPayBtn) {
@@ -1050,6 +1049,8 @@
         btn.disabled = false; btn.textContent = 'Update Password';
       }
     });
+
+  })();
   </script>
 </body>
 </html>
