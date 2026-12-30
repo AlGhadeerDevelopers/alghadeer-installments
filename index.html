@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Al Ghadeer Installments — Easy Monthly Plans Across Pakistan</title>
+  <title>Al Ghadeer Installments | Easy Monthly Plans Across Pakistan</title>
   <meta name="description" content="Buy smartphones, laptops, home appliances, bikes, and solar systems on easy monthly installments across Pakistan. Verified KYC approval, transparent markup, and fixed monthly schedules." />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="manifest" href="manifest.json" />
@@ -12,7 +12,6 @@
 
   <!-- OpenGraph / WhatsApp Share Meta Tags -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Al Ghadeer Installments — Easy Monthly Plans" />
   <meta property="og:description" content="Smartphones, laptops, appliances, bikes & solar on easy monthly installments across Pakistan. Fast KYC approval by Al Ghadeer Digital Services." />
   <meta property="og:image" content="https://alghadeer-installments.vercel.app/assets/logo-full.png" />
   <meta property="og:url" content="https://alghadeer-installments.vercel.app/" />
@@ -84,12 +83,12 @@
   <meta name="description" content="Buy smartphones, laptops, home appliances, bikes, and solar systems on easy monthly installments or 0% markup cash across Chowk Azam, Layyah & all Pakistan." />
   <link rel="canonical" href="https://alghadeer-installments.vercel.app/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Al Ghadeer Installments — Easy Monthly Plans & Cash Store" />
+  <meta property="og:title" content="Al Ghadeer Installments | Easy Monthly Plans & Cash Store" />
   <meta property="og:description" content="Verified installment plans on mobiles, laptops, home appliances, bikes & solar in Chowk Azam, Layyah & across Pakistan." />
   <meta property="og:url" content="https://alghadeer-installments.vercel.app/" />
   <meta property="og:image" content="https://alghadeer-installments.vercel.app/assets/logo-full.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Al Ghadeer Installments — Easy Monthly Plans" />
+  <meta name="twitter:title" content="Al Ghadeer Installments | Easy Monthly Plans" />
   <meta name="twitter:description" content="Buy today, pay in easy monthly installments or 0% markup cash across Pakistan." />
   <script type="application/ld+json">
   {
@@ -210,7 +209,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold text-gray-900">How Easy Installments Work</h2>
-            <p class="text-[11px] text-gray-500">Simple 4-step verified process — or buy any product directly on 0% markup cash.</p>
+            <p class="text-[11px] text-gray-500">Simple 4-step verified process or buy any product directly on 0% markup cash.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <label for="cityDeliverySelect" class="text-[11px] font-semibold text-gray-600">Check delivery:</label>
@@ -352,7 +351,7 @@
     </div>
 
     <div class="border-t border-gray-100 py-4 px-4 text-center text-xs text-gray-500">
-      Copyright &copy; 2026 Al Ghadeer Installments — Al Ghadeer Digital Services (SMC-Private) Limited. All Rights Reserved.
+      Copyright &copy; 2026 Al Ghadeer Installments | Al Ghadeer Digital Services (SMC-Private) Limited. All Rights Reserved.
     </div>
   </footer>
 
@@ -451,7 +450,7 @@
             </div>
           </div>
 
-          <a id="pmNotifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-3 w-full py-2.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 text-center hover:bg-amber-100 transition">Out of Stock — Notify Me on WhatsApp</a>
+          <a id="pmNotifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-3 w-full py-2.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 text-center hover:bg-amber-100 transition">Out of Stock · Notify Me on WhatsApp</a>
           <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button id="pmAddCartBtn" type="button" class="btn-primary py-2.5 rounded-lg text-sm font-semibold">Add to Cart</button>
             <a id="pmCashBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-lg text-sm font-semibold border border-green-600 bg-green-50 text-green-800 text-center hover:bg-green-100 transition">Buy on Cash (0% Markup)</a>
@@ -801,7 +800,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">
-          <tr><td class="p-2.5 font-semibold text-gray-600">Category</td>${plans.map(({ p }) => `<td class="p-2.5 border-l border-gray-100 text-center">${AG.esc(p.category || '—')}</td>`).join('')}</tr>
+          <tr><td class="p-2.5 font-semibold text-gray-600">Category</td>${plans.map(({ p }) => `<td class="p-2.5 border-l border-gray-100 text-center">${AG.esc(p.category || 'N/A')}</td>`).join('')}</tr>
           <tr><td class="p-2.5 font-semibold text-gray-600">Cash Price</td>${plans.map(({ pl }) => `<td class="p-2.5 border-l border-gray-100 text-center font-bold text-gray-900">${AG.fmtPkr(pl.cash)}</td>`).join('')}</tr>
           <tr><td class="p-2.5 font-semibold text-gray-600">Min Advance</td>${plans.map(({ adv, pl }) => `<td class="p-2.5 border-l border-gray-100 text-center">${AG.fmtPkr(pl.advanceAmt)} (${adv}%)</td>`).join('')}</tr>
           <tr><td class="p-2.5 font-semibold text-gray-600">Monthly (12 mo)</td>${plans.map(({ pl }) => `<td class="p-2.5 border-l border-gray-100 text-center font-extrabold text-accent">${AG.fmtPkr(pl.monthly)}/mo</td>`).join('')}</tr>
@@ -972,7 +971,7 @@
         addCartBtnEl.disabled = oos;
         addCartBtnEl.classList.toggle('opacity-50', oos);
         const waPhoneOos = AG.cleanWaPhone((settings && settings.social_links && settings.social_links.whatsapp) || settings.phone || '03287892826');
-        notifyBtn.href = `https://wa.me/${waPhoneOos}?text=${encodeURIComponent('Assalam-o-Alaikum, please notify me when ' + p.name + ' is back in stock. — Al Ghadeer Installments')}`;
+        notifyBtn.href = `https://wa.me/${waPhoneOos}?text=${encodeURIComponent('Assalam-o-Alaikum, please notify me when ' + p.name + ' is back in stock. Al Ghadeer Installments')}`;
       }
       const gallery = [...new Set(getProductGallery(p).filter(Boolean))];
       const variants = getProductVariants(p);
@@ -1204,7 +1203,7 @@
         },
         faqs: {
           title: 'Frequently Asked Questions',
-          html: `<p><b>Who can apply?</b><br/>Pakistani citizens aged 18+ with a valid CNIC, verifiable phone number, proof of income, and two local guarantors.</p><p><b>When will my order be delivered?</b><br/>${AG.esc(settings.delivery_schedule)}</p><p><b>How do I pay my advance or monthly installment?</b><br/>${AG.esc(settings.payment_instructions)} — then upload your payment screenshot inside My Account.</p>`
+          html: `<p><b>Who can apply?</b><br/>Pakistani citizens aged 18+ with a valid CNIC, verifiable phone number, proof of income, and two local guarantors.</p><p><b>When will my order be delivered?</b><br/>${AG.esc(settings.delivery_schedule)}</p><p><b>How do I pay my advance or monthly installment?</b><br/>${AG.esc(settings.payment_instructions)}, then upload your payment screenshot inside My Account.</p>`
         },
         contact: {
           title: 'Contact Customer Support',

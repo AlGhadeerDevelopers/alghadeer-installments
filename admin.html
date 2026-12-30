@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex,nofollow" />
-  <title>Admin Console — Al Ghadeer Installments</title>
+  <title>Admin Console | Al Ghadeer Installments</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -620,7 +620,7 @@
       body.innerHTML = allReviews.map((r) => `
         <tr>
           <td class="p-2.5">${AG.fmtDate(r.created_at)}</td>
-          <td class="p-2.5 font-semibold">${AG.esc(r.customer_name || '—')}</td>
+          <td class="p-2.5 font-semibold">${AG.esc(r.customer_name || 'N/A')}</td>
           <td class="p-2.5 text-amber-500 font-bold">${'★'.repeat(Math.min(5, Math.max(1, Number(r.rating || 5))))}</td>
           <td class="p-2.5 max-w-[260px]">${AG.esc(r.comment)}</td>
           <td class="p-2.5">${r.is_approved ? AG.statusBadge('approved') : AG.statusBadge('pending')}</td>
@@ -686,10 +686,10 @@
           const o = allOrders.find((x) => x.id === s.order_id) || {};
           const waPhone = AG.cleanWaPhone(o.customer_phone || '');
           const msg = type === 'overdue'
-            ? `Assalam-o-Alaikum ${o.customer_name || ''}, your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} was due on ${AG.fmtDate(s.due_date)}. Kindly submit payment at your earliest convenience. — Al Ghadeer Installments`
-            : `Assalam-o-Alaikum ${o.customer_name || ''}, friendly reminder that your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} is due on ${AG.fmtDate(s.due_date)}. — Al Ghadeer Installments`;
+            ? `Assalam-o-Alaikum ${o.customer_name || ''}, your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} was due on ${AG.fmtDate(s.due_date)}. Kindly submit payment at your earliest convenience. Al Ghadeer Installments`
+            : `Assalam-o-Alaikum ${o.customer_name || ''}, friendly reminder that your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} is due on ${AG.fmtDate(s.due_date)}. Al Ghadeer Installments`;
           return `<tr>
-            <td class="p-2.5"><div class="font-semibold text-gray-900">${AG.esc(o.customer_name || '—')}</div><div class="text-[11px] text-gray-500">${AG.esc(o.customer_phone || '')}</div></td>
+            <td class="p-2.5"><div class="font-semibold text-gray-900">${AG.esc(o.customer_name || 'N/A')}</div><div class="text-[11px] text-gray-500">${AG.esc(o.customer_phone || '')}</div></td>
             <td class="p-2.5">#${s.installment_no}</td>
             <td class="p-2.5">${AG.fmtDate(s.due_date)}</td>
             <td class="p-2.5 font-semibold">${AG.fmtPkr(s.amount)}</td>
@@ -782,9 +782,9 @@
         .slice()
         .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
         .map((e) => `<tr>
-          <td class="p-2.5 whitespace-nowrap">${AG.esc(e.date || '—')}</td>
+          <td class="p-2.5 whitespace-nowrap">${AG.esc(e.date || 'N/A')}</td>
           <td class="p-2.5"><span class="badge badge-neutral">${AG.esc(e.category || 'Other')}</span></td>
-          <td class="p-2.5 text-gray-800">${AG.esc(e.description || '—')}</td>
+          <td class="p-2.5 text-gray-800">${AG.esc(e.description || 'N/A')}</td>
           <td class="p-2.5 font-semibold text-red-700">${AG.fmtPkr(e.amount)}</td>
           <td class="p-2.5 text-right"><button type="button" data-expdel="${AG.esc(e.id)}" class="text-red-700 font-semibold hover:underline">Delete</button></td>
         </tr>`).join('');
@@ -907,7 +907,7 @@
             <div><b>Customer:</b> ${AG.esc(o.customer_name)}</div>
             <div><b>Phone:</b> ${AG.esc(o.customer_phone)}</div>
             <div><b>City:</b> ${AG.esc(o.city)}</div>
-            <div><b>IMEI/Serial:</b> ${AG.esc(o.imei_serial || '—')}</div>
+            <div><b>IMEI/Serial:</b> ${AG.esc(o.imei_serial || 'N/A')}</div>
             <div style="grid-column:span 2;"><b>Product(s):</b> ${AG.esc(items)}</div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;font-size:12px;">
@@ -923,7 +923,7 @@
               <td style="padding:6px 10px;border:1px solid #e5e7eb;">${AG.fmtDate(s.due_date)}</td>
               <td style="padding:6px 10px;border:1px solid #e5e7eb;font-weight:600;">${AG.fmtPkr(s.amount)}</td>
               <td style="padding:6px 10px;border:1px solid #e5e7eb;">${s.status === 'paid' ? 'PAID' : (AG.isOverdue(s) ? 'OVERDUE' : 'PENDING')}</td>
-              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${s.paid_at ? AG.fmtDate(s.paid_at) : '—'}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${s.paid_at ? AG.fmtDate(s.paid_at) : 'N/A'}</td>
             </tr>`).join('') : '<tr><td colspan="5" style="padding:10px;border:1px solid #e5e7eb;text-align:center;">No installment schedule generated yet.</td></tr>'}</tbody>
           </table>
           <div style="display:flex;justify-content:space-between;font-size:11px;color:#6b7280;margin-top:24px;border-top:1px dashed #d1d5db;padding-top:10px;">
@@ -957,7 +957,7 @@
           <div style="font-size:12px;line-height:1.8;">
             <div><b>Customer:</b> ${AG.esc(o.customer_name)} (${AG.esc(o.customer_phone)})</div>
             <div><b>City:</b> ${AG.esc(o.city)}</div>
-            <div><b>Product(s):</b> ${AG.esc(items)}${o.imei_serial ? ' — IMEI/Serial: ' + AG.esc(o.imei_serial) : ''}</div>
+            <div><b>Product(s):</b> ${AG.esc(items)}${o.imei_serial ? ' | IMEI/Serial: ' + AG.esc(o.imei_serial) : ''}</div>
             <div><b>Installment #:</b> ${s.installment_no} of ${o.tenure_months}</div>
             <div><b>Amount Paid:</b> <span style="font-size:15px;font-weight:800;color:#166534;">${AG.fmtPkr(s.amount)}</span></div>
             <div><b>Remaining Balance:</b> ${AG.fmtPkr(remBal)}</div>
@@ -996,10 +996,10 @@
       if (!allBlacklist.length) { body.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-500">No blacklisted CNICs or phones yet.</td></tr>'; return; }
       body.innerHTML = allBlacklist.map((b) => `
         <tr>
-          <td class="p-2.5 font-semibold text-gray-900">${AG.esc(b.full_name || '—')}</td>
-          <td class="p-2.5 font-mono">${AG.esc(b.cnic || '—')}</td>
-          <td class="p-2.5 font-mono">${AG.esc(b.phone || '—')}</td>
-          <td class="p-2.5 text-red-700 font-medium">${AG.esc(b.reason || '—')}</td>
+          <td class="p-2.5 font-semibold text-gray-900">${AG.esc(b.full_name || 'N/A')}</td>
+          <td class="p-2.5 font-mono">${AG.esc(b.cnic || 'N/A')}</td>
+          <td class="p-2.5 font-mono">${AG.esc(b.phone || 'N/A')}</td>
+          <td class="p-2.5 text-red-700 font-medium">${AG.esc(b.reason || 'N/A')}</td>
           <td class="p-2.5 text-right"><button type="button" data-bldel="${AG.esc(b.id)}" class="text-red-700 font-semibold hover:underline">Remove</button></td>
         </tr>
       `).join('');
@@ -1023,7 +1023,7 @@
       body.innerHTML = allAuditLogs.map((a) => `
         <tr>
           <td class="p-2.5 whitespace-nowrap">${AG.fmtDate(a.created_at)}</td>
-          <td class="p-2.5">${AG.esc(a.actor_email || '—')}</td>
+          <td class="p-2.5">${AG.esc(a.actor_email || 'N/A')}</td>
           <td class="p-2.5"><span class="badge badge-neutral">${AG.esc(a.action)}</span></td>
           <td class="p-2.5 font-mono text-[11px]">${AG.esc(a.target_type || '')} ${AG.esc((a.target_id || '').slice(0, 8))}</td>
           <td class="p-2.5 text-[11px] text-gray-600">${AG.esc(JSON.stringify(a.details || {}))}</td>
@@ -1101,7 +1101,7 @@
       const blHit = checkBlacklistHit(k);
       const chk = k.verification_checklist || {};
       body.innerHTML = `
-        ${blHit ? `<div class="p-3 rounded-lg bg-red-50 border border-red-300 text-red-800 font-bold">BLACKLIST ALERT: Match found for ${AG.esc(blHit.full_name || blHit.cnic || blHit.phone)} — Reason: ${AG.esc(blHit.reason || 'Blocked')}</div>` : ''}
+        ${blHit ? `<div class="p-3 rounded-lg bg-red-50 border border-red-300 text-red-800 font-bold">BLACKLIST ALERT: Match found for ${AG.esc(blHit.full_name || blHit.cnic || blHit.phone)} · Reason: ${AG.esc(blHit.reason || 'Blocked')}</div>` : ''}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div><b>Name:</b> ${AG.esc(k.full_name)}</div>
           <div><b>CNIC:</b> ${AG.esc(k.cnic)}</div>
@@ -1254,7 +1254,7 @@
               <tbody class="divide-y divide-gray-100">
                 ${sch.map((s) => {
                   const ov = AG.isOverdue(s);
-                  const remMsg = `Assalam-o-Alaikum ${o.customer_name}, reminder for your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} due on ${AG.fmtDate(s.due_date)}. — Al Ghadeer Installments`;
+                  const remMsg = `Assalam-o-Alaikum ${o.customer_name}, reminder for your installment #${s.installment_no} of ${AG.fmtPkr(s.amount)} due on ${AG.fmtDate(s.due_date)}. Al Ghadeer Installments`;
                   return `<tr>
                     <td class="p-2">${s.installment_no}</td>
                     <td class="p-2">${AG.fmtDate(s.due_date)}</td>
@@ -1342,7 +1342,7 @@
             <div style="text-align:right;font-size:12px;"><b>Installment Agreement</b><br/>${AG.fmtDate(o.created_at)}</div>
           </div>
           <p style="font-size:12px;"><b>Customer:</b> ${AG.esc(o.customer_name)} | <b>Phone:</b> ${AG.esc(o.customer_phone)} | <b>City:</b> ${AG.esc(o.city)}</p>
-          <p style="font-size:12px;"><b>Items:</b> ${AG.esc(items)}${o.imei_serial ? ' | <b>IMEI/Serial:</b> ' + AG.esc(o.imei_serial) : ''}</p>${(o.courier_name || o.tracking_number) ? `<p style="font-size:12px;"><b>Dispatch:</b> ${AG.esc(o.courier_name || '')} ${o.tracking_number ? '— Tracking #: ' + AG.esc(o.tracking_number) : ''}</p>` : ''}
+          <p style="font-size:12px;"><b>Items:</b> ${AG.esc(items)}${o.imei_serial ? ' | <b>IMEI/Serial:</b> ' + AG.esc(o.imei_serial) : ''}</p>${(o.courier_name || o.tracking_number) ? `<p style="font-size:12px;"><b>Dispatch:</b> ${AG.esc(o.courier_name || '')} ${o.tracking_number ? '· Tracking #: ' + AG.esc(o.tracking_number) : ''}</p>` : ''}
           <p style="font-size:12px;"><b>Advance:</b> ${AG.fmtPkr(o.advance_amount)} | <b>Monthly:</b> ${AG.fmtPkr(o.monthly_amount)} x ${o.tenure_months} mo | <b>Total:</b> ${AG.fmtPkr(o.total_amount)}</p>
         </div>`;
         area.classList.remove('hidden');
@@ -1363,7 +1363,7 @@
         const waEl = document.getElementById('settleWaBtn');
         if (txtEl) txtEl.innerHTML = `Remaining: <b>${AG.fmtPkr(sRemBal)}</b> − Discount: <b>${AG.fmtPkr(discAmt)}</b> = <span class="text-accent font-extrabold">Payable: ${AG.fmtPkr(finalPay)}</span>`;
         if (waEl) {
-          const sMsg = `Assalam-o-Alaikum ${o.customer_name}, your early settlement payoff quote for Order ${String(o.id).slice(0, 8).toUpperCase()} is ${AG.fmtPkr(finalPay)} (Remaining: ${AG.fmtPkr(sRemBal)}${dp > 0 ? ', Discount ' + dp + '%: ' + AG.fmtPkr(discAmt) : ''}). — Al Ghadeer Installments`;
+          const sMsg = `Assalam-o-Alaikum ${o.customer_name}, your early settlement payoff quote for Order ${String(o.id).slice(0, 8).toUpperCase()} is ${AG.fmtPkr(finalPay)} (Remaining: ${AG.fmtPkr(sRemBal)}${dp > 0 ? ', Discount ' + dp + '%: ' + AG.fmtPkr(discAmt) : ''}). Al Ghadeer Installments`;
           waEl.href = `https://wa.me/${waPhone}?text=${encodeURIComponent(sMsg)}`;
         }
       };
@@ -1444,9 +1444,9 @@
         const uOrders = allOrders.filter((o) => o.user_id === u.id);
         const unpaidSum = allSchedules.filter((s) => s.user_id === u.id && s.status !== 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
         return `<tr>
-          <td class="p-2.5"><button type="button" data-cview="${AG.esc(u.id)}" class="font-semibold text-accent hover:underline text-left">${AG.esc(u.full_name || '—')}</button> ${u.role === 'admin' ? '<span class="badge badge-review ml-1">Admin</span>' : ''}</td>
+          <td class="p-2.5"><button type="button" data-cview="${AG.esc(u.id)}" class="font-semibold text-accent hover:underline text-left">${AG.esc(u.full_name || 'N/A')}</button> ${u.role === 'admin' ? '<span class="badge badge-review ml-1">Admin</span>' : ''}</td>
           <td class="p-2.5">${AG.esc(u.email)}</td>
-          <td class="p-2.5">${AG.esc(u.phone || '—')}</td>
+          <td class="p-2.5">${AG.esc(u.phone || 'N/A')}</td>
           <td class="p-2.5">${k ? AG.statusBadge(k.status) : '<span class="badge badge-neutral">none</span>'}</td>
           <td class="p-2.5">${uOrders.length}</td>
           <td class="p-2.5 font-semibold">${AG.fmtPkr(unpaidSum)}</td>
@@ -1474,7 +1474,7 @@
           <div class="p-2.5 rounded-lg bg-red-50 border border-red-200"><div class="text-[10px] text-red-700">Remaining (${overdueCnt} overdue)</div><div class="font-bold text-sm text-red-700 mt-0.5">${AG.fmtPkr(unpaidSum)}</div></div>
         </div>
         <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-2">
-          <div><div class="font-bold text-gray-900">${AG.esc(u.full_name || '—')}</div><div class="text-gray-600">${AG.esc(u.email || '')} • ${AG.esc(u.phone || (k && k.phone) || '—')}</div>${k && k.cnic ? `<div class="font-mono text-[11px] text-gray-500">CNIC: ${AG.esc(k.cnic)} • ${AG.esc(k.city || '')}</div>` : ''}</div>
+          <div><div class="font-bold text-gray-900">${AG.esc(u.full_name || 'N/A')}</div><div class="text-gray-600">${AG.esc(u.email || '')} • ${AG.esc(u.phone || (k && k.phone) || 'N/A')}</div>${k && k.cnic ? `<div class="font-mono text-[11px] text-gray-500">CNIC: ${AG.esc(k.cnic)} • ${AG.esc(k.city || '')}</div>` : ''}</div>
           ${wa ? `<div class="flex gap-1.5"><a href="tel:${AG.esc(u.phone || (k && k.phone) || '')}" class="px-3 py-1 rounded-lg border border-gray-300 bg-white font-semibold">Call</a><a href="https://wa.me/${wa}" target="_blank" class="px-3 py-1 rounded-lg bg-[#25D366] text-white font-semibold">WhatsApp</a></div>` : ''}
         </div>
         <div class="space-y-1.5">
@@ -1761,7 +1761,7 @@
       document.getElementById('newCityName').value = '';
       document.getElementById('newCityFee').value = '';
       renderCities();
-      AG.toast('City added — click Save Settings to persist', 'success');
+      AG.toast('City added. Click Save Settings to persist', 'success');
     });
 
     // Add Category
@@ -1775,7 +1775,7 @@
       editingCategories.push(name);
       document.getElementById('newCatName').value = '';
       renderCategoriesManager();
-      AG.toast('Category added — click Save Settings to persist', 'success');
+      AG.toast('Category added. Click Save Settings to persist', 'success');
     });
 
     // Save Settings

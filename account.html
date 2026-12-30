@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Account — Al Ghadeer Installments</title>
+  <title>My Account | Al Ghadeer Installments</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -627,7 +627,7 @@
           </div>
           <p style="font-size:12px;margin:4px 0;"><b>Customer:</b> ${AG.esc(o.customer_name)} | <b>Phone:</b> ${AG.esc(o.customer_phone)} | <b>City:</b> ${AG.esc(o.city)}</p>
           <p style="font-size:12px;margin:4px 0 12px;"><b>Address:</b> ${AG.esc(o.address)}</p>
-          <p style="font-size:12px;margin:4px 0;"><b>Product(s):</b> ${AG.esc(itemsText)}${o.imei_serial ? ' | <b>IMEI/Serial:</b> ' + AG.esc(o.imei_serial) : ''}</p>${(o.courier_name || o.tracking_number) ? `<p style="font-size:12px;margin:4px 0;"><b>Dispatch:</b> ${AG.esc(o.courier_name || '')} ${o.tracking_number ? '— Tracking #: ' + AG.esc(o.tracking_number) : ''}</p>` : ''}
+          <p style="font-size:12px;margin:4px 0;"><b>Product(s):</b> ${AG.esc(itemsText)}${o.imei_serial ? ' | <b>IMEI/Serial:</b> ' + AG.esc(o.imei_serial) : ''}</p>${(o.courier_name || o.tracking_number) ? `<p style="font-size:12px;margin:4px 0;"><b>Dispatch:</b> ${AG.esc(o.courier_name || '')} ${o.tracking_number ? '· Tracking #: ' + AG.esc(o.tracking_number) : ''}</p>` : ''}
           <p style="font-size:12px;margin:4px 0 14px;"><b>Advance:</b> ${AG.fmtPkr(o.advance_amount)} | <b>Delivery:</b> ${AG.fmtPkr(o.delivery_fee)} | <b>Monthly:</b> ${AG.fmtPkr(o.monthly_amount)} x ${o.tenure_months} mo | <b>Total:</b> ${AG.fmtPkr(o.total_amount)}</p>
           ${sch.length ? `<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;">
             <thead><tr style="background:#f3f4f6;"><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">#</th><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">Due Date</th><th style="border:1px solid #d1d5db;padding:6px;text-align:right;">Amount</th><th style="border:1px solid #d1d5db;padding:6px;text-align:left;">Status</th></tr></thead>
