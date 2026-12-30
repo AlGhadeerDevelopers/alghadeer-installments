@@ -293,6 +293,23 @@
         </div>
       </div>
 
+      <div id="revAffordBar" class="card p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-white">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold text-gray-900">Reverse Budget Finder:</span>
+          <span class="text-gray-500">Enter monthly budget</span>
+          <input id="revBudgetInput" type="number" min="500" step="500" placeholder="e.g. 5000" class="w-28 px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20" />
+          <select id="revTenureSelect" class="px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg">
+            <option value="6">6 Months</option>
+            <option value="12" selected>12 Months</option>
+            <option value="18">18 Months</option>
+            <option value="24">24 Months</option>
+          </select>
+          <button id="revApplyBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Find Plans</button>
+          <button id="revClearBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50">Reset</button>
+        </div>
+        <div id="revStatusMsg" class="text-[11px] font-medium text-gray-500">See exactly what fits your monthly budget.</div>
+      </div>
+
       <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div><div class="card p-3 space-y-2.5"><div class="aspect-square rounded-lg ag-skeleton"></div><div class="h-3 w-1/3 rounded ag-skeleton"></div><div class="h-4 w-4/5 rounded ag-skeleton"></div><div class="h-3.5 w-1/2 rounded ag-skeleton"></div></div></div>
 
       <div id="emptyCatalog" class="hidden card p-10 text-center">
@@ -356,6 +373,7 @@
           <li><a href="terms.html" class="hover:text-gray-900 hover:underline">Terms &amp; Conditions</a></li>
           <li><button type="button" data-policy="refund" class="hover:text-gray-900 hover:underline">Refund &amp; Returns Policy</button></li>
           <li><a href="faq.html" class="hover:text-gray-900 hover:underline">FAQs &amp; Installment Rules (EN/UR)</a></li>
+          <li><a href="verify.html" class="hover:text-gray-900 hover:underline">Verify Order / Receipt (QR Check)</a></li>
           <li><a href="privacy.html" class="hover:text-gray-900 hover:underline">Privacy &amp; CNIC Policy</a> · <button id="openTradeInFooterBtn" type="button" class="hover:text-accent underline-offset-2 hover:underline">Sell / Exchange</button></li>
         </ul>
       </div>
@@ -457,6 +475,11 @@
                   </thead>
                   <tbody id="pmPlanTableBody" class="divide-y divide-gray-100"></tbody>
                 </table>
+              </div>
+              <div class="mt-2.5 grid grid-cols-3 gap-1.5 text-[10px] text-center">
+                <div class="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">Zero Hidden Fees</div>
+                <div class="p-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 font-semibold">Fixed Monthly Plan</div>
+                <a href="verify.html" target="_blank" rel="noopener" class="p-1.5 rounded-lg bg-gray-50 border border-gray-200 text-gray-700 font-semibold hover:bg-gray-100">QR Verify Receipt</a>
               </div>
             </div>
           </div>
@@ -891,17 +914,38 @@
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const sort = document.getElementById('sortSelect').value;
       const maxMo = Number(document.getElementById('budgetSelect').value || 0);
+      const revInputEl = document.getElementById('revBudgetInput');
+      const revTenureEl = document.getElementById('revTenureSelect');
+      const revMax = Number(revInputEl && revInputEl.value ? revInputEl.value : 0);
+      const revMonths = Number(revTenureEl && revTenureEl.value ? revTenureEl.value : 12);
       let list = products.filter((p) => p.is_active !== false);
       if (showSavedOnly) {
         list = list.filter((p) => wishlist.includes(String(p.id)));
       }
-      if (maxMo > 0) {
+      if (revMax > 0) {
+        list = list.filter((p) => {
+          const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+          const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+          return AG.calcPlan(p.price, adv, mk, revMonths).monthly <= revMax;
+        });
+      } else if (maxMo > 0) {
         list = list.filter((p) => {
           const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
           const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
           const mo = AG.calcPlan(p.price, adv, mk, 12).monthly;
           return maxMo === 50001 ? mo >= 50000 : mo <= maxMo;
         });
+      }
+      const revStatusEl = document.getElementById('revStatusMsg');
+      const revClearEl = document.getElementById('revClearBtn');
+      if (revStatusEl && revClearEl) {
+        if (revMax > 0) {
+          revStatusEl.innerHTML = `<span class="text-emerald-700 font-semibold">${list.length} item(s)</span> fit under ${AG.fmtPkr(revMax)} / mo (${revMonths} mo plan)`;
+          revClearEl.classList.remove('hidden');
+        } else {
+          revStatusEl.textContent = 'See exactly what fits your monthly budget.';
+          revClearEl.classList.add('hidden');
+        }
       }
       if (activeCategory !== 'All') list = list.filter((p) => p.category === activeCategory);
       const condEl = document.getElementById('condSelect');
@@ -1363,6 +1407,18 @@
     // Event bindings
     document.getElementById('searchInput').addEventListener('input', renderProducts);
     document.getElementById('sortSelect').addEventListener('change', renderProducts);
+    document.getElementById('revApplyBtn')?.addEventListener('click', renderProducts);
+    document.getElementById('revTenureSelect')?.addEventListener('change', () => {
+      if (Number(document.getElementById('revBudgetInput')?.value || 0) > 0) renderProducts();
+    });
+    document.getElementById('revBudgetInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); renderProducts(); }
+    });
+    document.getElementById('revClearBtn')?.addEventListener('click', () => {
+      const inp = document.getElementById('revBudgetInput');
+      if (inp) inp.value = '';
+      renderProducts();
+    });
     document.getElementById('budgetSelect').addEventListener('change', renderProducts);
     document.getElementById('langToggleBtn').addEventListener('click', () => applyLang(currentLang === 'en' ? 'ur' : 'en'));
     document.getElementById('reviewForm').addEventListener('submit', async (e) => {

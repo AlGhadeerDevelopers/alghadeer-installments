@@ -466,7 +466,14 @@
           <span class="font-bold">${isOv ? Math.abs(days) + ' day(s) overdue' : (days === 0 ? 'Due Today' : 'Due in ' + days + ' day(s)')}</span>
         </div>`;
       }
-      wrap.innerHTML = dueBannerHtml + myOrders.map((o) => {
+      const hasCompletedOrder = myOrders.some((x) => x.status === 'completed');
+      const trustedBadgeHtml = hasCompletedOrder
+        ? `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2">
+            <span>Trusted Repeat Buyer</span>
+            <span class="text-[11px] font-medium">Completed order on record. Eligible for priority review.</span>
+          </div>`
+        : '';
+      wrap.innerHTML = trustedBadgeHtml + dueBannerHtml + myOrders.map((o) => {
         const sch = mySchedules.filter((s) => s.order_id === o.id);
         const itemsText = Array.isArray(o.items) ? o.items.map((i) => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''}`).join(', ') : 'Order Items';
         const baseStage = o.tracking_stage || (o.status === 'completed' ? 'completed' : o.status === 'active' ? 'advance_verified' : 'placed');
@@ -487,6 +494,9 @@
                 ${o.tracking_number ? `<span><b>Tracking #:</b> <span class="font-mono font-semibold text-accent">${AG.esc(o.tracking_number)}</span></span>` : ''}
               </div>
             ` : ''}
+            <div class="mt-2 flex justify-end">
+              <a href="verify.html?ref=${encodeURIComponent(o.id)}" target="_blank" rel="noopener" class="text-[11px] font-semibold text-accent hover:underline">Verify Official QR Record</a>
+            </div>
           </div>
         `;
         return `
@@ -607,7 +617,7 @@
       const itemsText = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
       const remBal = mySchedules.filter((x) => x.order_id === o.id && x.status !== 'paid').reduce((sum, x) => sum + Number(x.amount || 0), 0);
       const recNo = 'AGI-' + new Date(s.paid_at || Date.now()).getFullYear() + '-' + String(s.id).slice(0, 6).toUpperCase();
-      const qrData = `Receipt: ${recNo} | Customer: ${o.customer_name} | Paid: ${AG.fmtPkr(s.amount)} | Inst #${s.installment_no} | Status: PAID | ${AG.cfg.SITE_URL}`;
+      const qrData = `${AG.cfg.SITE_URL}/verify.html?ref=${encodeURIComponent(o.id)}`;
       const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(qrData);
       const area = document.getElementById('printArea');
       area.innerHTML = `

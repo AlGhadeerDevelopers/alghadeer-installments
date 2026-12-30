@@ -1112,7 +1112,7 @@
       const paidSum = sch.filter((s) => s.status === 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0) + Number(o.advance_amount || 0);
       const remBal = sch.filter((s) => s.status !== 'paid').reduce((sum, s) => sum + Number(s.amount || 0), 0);
       const certNo = 'NOC-' + new Date().getFullYear() + '-' + String(o.id).slice(0, 6).toUpperCase();
-      const qrData = `NOC: ${certNo} | Customer: ${o.customer_name} | Product: ${items} | Balance: ${AG.fmtPkr(remBal)} | Al Ghadeer Installments`;
+      const qrData = `${AG.cfg.SITE_URL}/verify.html?ref=${encodeURIComponent(o.id)}`;
       const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(qrData);
       const isClear = remBal <= 0 && sch.length > 0;
       const area = document.getElementById('printArea');
@@ -1246,7 +1246,7 @@
       const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
       const remBal = allSchedules.filter((x) => x.order_id === o.id && x.status !== 'paid').reduce((sum, x) => sum + Number(x.amount || 0), 0);
       const recNo = 'AGI-' + new Date(s.paid_at || Date.now()).getFullYear() + '-' + String(s.id).slice(0, 6).toUpperCase();
-      const qrData = `Receipt: ${recNo} | Customer: ${o.customer_name} | Paid: ${AG.fmtPkr(s.amount)} | Inst #${s.installment_no} | Status: PAID | ${AG.cfg.SITE_URL}`;
+      const qrData = `${AG.cfg.SITE_URL}/verify.html?ref=${encodeURIComponent(o.id)}`;
       const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(qrData);
       const area = document.getElementById('printArea');
       area.innerHTML = `
@@ -1481,7 +1481,7 @@
         const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
         return `<tr>
           <td class="p-2.5">${AG.fmtDate(o.created_at)}</td>
-          <td class="p-2.5"><div class="font-semibold">${AG.esc(o.customer_name)}</div><div class="text-[11px] text-gray-500">${AG.esc(o.city)} • ${AG.esc(o.customer_phone)}</div></td>
+          <td class="p-2.5"><div class="font-semibold flex flex-wrap items-center gap-1.5">${AG.esc(o.customer_name)}${allOrders.some((x) => x.user_id && x.user_id === o.user_id && x.status === 'completed') ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Trusted Buyer</span>' : ''}</div><div class="text-[11px] text-gray-500">${AG.esc(o.city)} • ${AG.esc(o.customer_phone)}</div></td>
           <td class="p-2.5 max-w-[180px] truncate">${AG.esc(items)}</td>
           <td class="p-2.5 font-semibold">${AG.fmtPkr(o.advance_amount)}</td>
           <td class="p-2.5 font-semibold text-accent">${AG.fmtPkr(o.monthly_amount)}</td>
