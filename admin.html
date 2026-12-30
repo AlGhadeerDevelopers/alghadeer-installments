@@ -233,6 +233,12 @@
               <option value="rejected">Rejected</option>
               <option value="overdue">Has Overdue</option>
             </select>
+            <select id="ordBranchFilter" class="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg bg-white ring-accent">
+              <option value="all">All Branches</option>
+              <option value="Chowk Azam Main">Chowk Azam Main</option>
+              <option value="Layyah Branch">Layyah Branch</option>
+              <option value="Online / Delivery">Online / Delivery</option>
+            </select>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="exportOrdersCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Export Orders CSV</button>
@@ -332,6 +338,17 @@
             </thead>
             <tbody id="productsTableBody" class="divide-y divide-gray-100"></tbody>
           </table>
+        </div>
+      
+        <div id="waitlistQueuePanel" class="mt-4 pt-4 border-t border-gray-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-gray-900">Stock Waitlist / Demand Queue</h3>
+              <p class="text-[11px] text-gray-500">Customers waiting for out-of-stock items. Click WhatsApp to notify when restocked.</p>
+            </div>
+            <button id="refreshWaitlistBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Refresh Waitlist</button>
+          </div>
+          <div id="waitlistQueueBody" class="text-xs text-gray-500">Click Refresh Waitlist to load customer requests (requires supabase_part5_wave_e.sql).</div>
         </div>
       </div>
 
@@ -571,6 +588,7 @@
               <option value="Refurbished">Refurbished</option>
             </select>
           </div>
+          <div class="sm:col-span-2"><label class="block font-semibold text-gray-700 mb-1">Bundle / Combo Deal Note (Optional)</label><input id="prodBundleNote" type="text" placeholder="e.g. Free tempered glass + back cover with this plan" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
         </div>
         <div><label class="block font-semibold text-gray-700 mb-1">Description</label><textarea id="prodDesc" rows="2" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent"></textarea></div>
 
@@ -1463,12 +1481,92 @@
       });
     }
 
+    function calcTrustScore(o) {
+      let score = 50;
+      const kyc = (typeof allKyc !== 'undefined' ? allKyc : []).find((k) => k.user_id && o.user_id && k.user_id === o.user_id);
+      if (kyc) {
+        if (kyc.status === 'approved') score += 20;
+        else if (kyc.status === 'rejected') score -= 25;
+      }
+      if (typeof checkBlacklistHit === 'function' && kyc && checkBlacklistHit(kyc)) score -= 40;
+      if (allOrders.some((x) => x.user_id && x.user_id === o.user_id && x.status === 'completed')) score += 15;
+      const sch = allSchedules.filter((s) => s.order_id === o.id);
+      const paidCnt = sch.filter((s) => s.status === 'paid').length;
+      const ovCnt = sch.filter((s) => AG.isOverdue(s)).length;
+      score += Math.min(15, paidCnt * 2);
+      score -= Math.min(30, ovCnt * 10);
+      if (Number(o.total_amount || 0) > 0 && Number(o.advance_amount || 0) / Number(o.total_amount) >= 0.25) score += 5;
+      score = Math.max(0, Math.min(100, Math.round(score)));
+      if (score >= 75) return { score, label: 'Low Risk', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      if (score >= 55) return { score, label: 'Good', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+      if (score >= 35) return { score, label: 'Review', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+      return { score, label: 'High Risk', cls: 'bg-red-50 text-red-700 border-red-200' };
+    }
+
+    function printOrderFile(o, sch) {
+      const ts = calcTrustScore(o);
+      const items = Array.isArray(o.items) ? o.items.map((i) => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''}`).join(', ') : '';
+      const qrData = `${AG.cfg.SITE_URL}/verify.html?ref=${encodeURIComponent(o.id)}`;
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=' + encodeURIComponent(qrData);
+      const rows = (sch || []).map((s) => `
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;">#${s.installment_no}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;">${AG.fmtDate(s.due_date)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;">${AG.fmtPkr(s.amount)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;">${AG.esc(s.status || 'pending')}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;">${s.paid_at ? AG.fmtDate(s.paid_at) : '-'}</td>
+        </tr>`).join('');
+      const area = document.getElementById('printArea');
+      area.innerHTML = `
+        <div style="font-family:Inter,sans-serif;color:#111827;max-width:740px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:12px;margin-bottom:16px;">
+            <img src="assets/logo-full.png" alt="Logo" style="height:48px;" />
+            <div style="text-align:right;font-size:11px;">
+              <div style="font-weight:800;font-size:15px;color:#003ac5;">COMPLETE ORDER FILE</div>
+              <div><b>Order ID:</b> ${AG.esc(o.id)}</div>
+              <div><b>Branch:</b> ${AG.esc(o.branch || 'Chowk Azam Main')} | <b>Trust Score:</b> ${ts.score}/100 (${ts.label})</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:14px;">
+            <div><b>Customer:</b> ${AG.esc(o.customer_name)}</div>
+            <div><b>Phone:</b> ${AG.esc(o.customer_phone)}</div>
+            <div><b>City:</b> ${AG.esc(o.city)}</div>
+            <div><b>Order Date:</b> ${AG.fmtDate(o.created_at)}</div>
+            <div style="grid-column:span 2;"><b>Address:</b> ${AG.esc(o.address || '-')}</div>
+            <div style="grid-column:span 2;"><b>Item(s):</b> ${AG.esc(items)}</div>
+            <div><b>IMEI / Serial:</b> ${AG.esc(o.imei_serial || '-')}</div>
+            <div><b>Status:</b> ${AG.esc(o.status)} (${AG.esc(o.tracking_stage || 'placed')})</div>
+            <div><b>Advance:</b> ${AG.fmtPkr(o.advance_amount)}</div>
+            <div><b>Monthly / Tenure:</b> ${AG.fmtPkr(o.monthly_amount)} x ${o.tenure_months} mo</div>
+            <div><b>Total Payable:</b> ${AG.fmtPkr(o.total_amount)}</div>
+            <div><b>Courier / Track:</b> ${AG.esc(o.courier_name || '-')} / ${AG.esc(o.tracking_number || '-')}</div>
+          </div>
+          <div style="font-weight:700;font-size:12px;margin:12px 0 6px;">Installment Schedule</div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:16px;">
+            <thead><tr style="background:#f3f4f6;text-align:left;">
+              <th style="padding:6px 8px;">#</th><th style="padding:6px 8px;">Due Date</th><th style="padding:6px 8px;text-align:right;">Amount</th><th style="padding:6px 8px;">Status</th><th style="padding:6px 8px;">Paid At</th>
+            </tr></thead>
+            <tbody>${rows || '<tr><td colspan="5" style="padding:8px;text-align:center;color:#6b7280;">Schedule not generated yet.</td></tr>'}</tbody>
+          </table>
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e5e7eb;padding-top:12px;font-size:11px;color:#4b5563;">
+            <div>
+              <div>Al Ghadeer Installments | Chowk Azam, District Layyah | 0328-7892826</div>
+              <div>Scan QR to verify live record online.</div>
+            </div>
+            <img src="${qrUrl}" alt="Verify QR" style="width:88px;height:88px;border:1px solid #e5e7eb;border-radius:6px;" />
+          </div>
+        </div>`;
+      printWithQrWait(area);
+    }
+
     function renderOrdersTable() {
       const body = document.getElementById('ordersTableBody');
       if (!allOrders.length) { body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">No orders yet.</td></tr>'; return; }
       const oq = ((document.getElementById('ordSearchInput') || {}).value || '').trim().toLowerCase();
       const os = (document.getElementById('ordStatusFilter') || {}).value || 'all';
+      const ob = (document.getElementById('ordBranchFilter') || {}).value || 'all';
       const oFiltered = allOrders.filter((o) => {
+        if (ob !== 'all' && (o.branch || 'Chowk Azam Main') !== ob) return false;
         if (os === 'overdue') {
           if (!allSchedules.some((s) => s.order_id === o.id && AG.isOverdue(s))) return false;
         } else if (os !== 'all' && o.status !== os) return false;
@@ -1479,9 +1577,10 @@
       if (!oFiltered.length) { body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">No matching orders.</td></tr>'; return; }
       body.innerHTML = oFiltered.map((o) => {
         const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
+        const ts = calcTrustScore(o);
         return `<tr>
           <td class="p-2.5">${AG.fmtDate(o.created_at)}</td>
-          <td class="p-2.5"><div class="font-semibold flex flex-wrap items-center gap-1.5">${AG.esc(o.customer_name)}${allOrders.some((x) => x.user_id && x.user_id === o.user_id && x.status === 'completed') ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Trusted Buyer</span>' : ''}</div><div class="text-[11px] text-gray-500">${AG.esc(o.city)} • ${AG.esc(o.customer_phone)}</div></td>
+          <td class="p-2.5"><div class="font-semibold flex flex-wrap items-center gap-1.5">${AG.esc(o.customer_name)}${allOrders.some((x) => x.user_id && x.user_id === o.user_id && x.status === 'completed') ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Trusted Buyer</span>' : ''}</div><div class="text-[11px] text-gray-500">${AG.esc(o.city)} • ${AG.esc(o.customer_phone)} • ${AG.esc(o.branch || "Chowk Azam Main")}</div><span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${ts.cls}">Trust: ${ts.score}/100 (${ts.label})</span></td>
           <td class="p-2.5 max-w-[180px] truncate">${AG.esc(items)}</td>
           <td class="p-2.5 font-semibold">${AG.fmtPkr(o.advance_amount)}</td>
           <td class="p-2.5 font-semibold text-accent">${AG.fmtPkr(o.monthly_amount)}</td>
@@ -1503,6 +1602,7 @@
       body.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div><b>Customer:</b> ${AG.esc(o.customer_name)} (${AG.esc(o.customer_phone)})</div>
+          <div><b>Trust Score:</b> <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${calcTrustScore(o).cls}">${calcTrustScore(o).score}/100 (${calcTrustScore(o).label})</span></div>
           <div><b>City:</b> ${AG.esc(o.city)} • Delivery: ${AG.fmtPkr(o.delivery_fee)}</div>
           <div class="sm:col-span-2"><b>Address:</b> ${AG.esc(o.address)}</div>
           <div class="sm:col-span-2"><b>Items:</b> ${AG.esc(items)}</div>
@@ -1520,6 +1620,11 @@
             </div>
             <div><label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Courier / Delivery Method</label><input id="ordCourier" value="${AG.esc(o.courier_name || '')}" placeholder="TCS / Leopards / Self Pickup" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" /></div>
             <div><label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Courier Tracking #</label><input id="ordTracking" value="${AG.esc(o.tracking_number || '')}" placeholder="e.g. TCS-77482910" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg font-mono" /></div>
+            <div><label class="block text-[11px] font-semibold text-gray-600 mb-0.5">Branch</label>
+              <select id="ordBranch" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg">
+                ${['Chowk Azam Main','Layyah Branch','Online / Delivery'].map((br) => `<option value="${br}" ${(o.branch || 'Chowk Azam Main') === br ? 'selected' : ''}>${br}</option>`).join('')}
+              </select>
+            </div>
           </div>
           <button id="saveDispatchBtn" type="button" class="px-4 py-1.5 rounded-lg btn-primary font-semibold">Save Dispatch Info</button>
           <a id="sendTrackWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="ml-2 inline-block px-3 py-1.5 rounded-lg border border-green-600 text-green-700 bg-green-50 hover:bg-green-100 font-semibold">Send Tracking on WhatsApp</a>
@@ -1539,6 +1644,7 @@
           <button id="printNocBtn" type="button" class="px-4 py-2 rounded-lg border border-green-600 text-green-700 bg-green-50 hover:bg-green-100 font-semibold">NOC Certificate</button>
           <button id="printWarnBtn" type="button" class="px-4 py-2 rounded-lg border border-red-600 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Warning Notice</button>
           <button id="printStmtBtn" type="button" class="px-4 py-2 rounded-lg border border-accent text-accent bg-blue-50 hover:bg-blue-100 font-semibold">Khata Statement</button>
+          <button id="printFileBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-800 bg-white hover:bg-gray-50 font-semibold">Print Full Order File</button>
         </div>
         <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1617,6 +1723,7 @@
           imei_serial: document.getElementById('ordImei').value.trim(),
           courier_name: document.getElementById('ordCourier').value.trim(),
           tracking_number: document.getElementById('ordTracking').value.trim(),
+          branch: (document.getElementById('ordBranch') || {}).value || 'Chowk Azam Main',
           tracking_stage: stage
         };
         if (stage === 'dispatched' && !o.dispatched_at) payload.dispatched_at = new Date().toISOString();
@@ -1707,6 +1814,7 @@
       document.getElementById('printNocBtn').addEventListener('click', () => printOrderNOC(o, sch));
       document.getElementById('printWarnBtn').addEventListener('click', () => printOrderWarning(o, sch));
       document.getElementById('printStmtBtn').addEventListener('click', () => printOrderStatement(o, sch));
+      document.getElementById('printFileBtn').addEventListener('click', () => printOrderFile(o, sch));
 
       body.querySelectorAll('[data-resch]').forEach((b) => {
         b.addEventListener('click', async () => {
@@ -1964,6 +2072,7 @@
       document.getElementById('prodCompareAt').value = p?.compare_at_price || '';
       document.getElementById('prodBrand').value = p?.brand || '';
       document.getElementById('prodCondition').value = p?.condition || 'Brand New';
+      document.getElementById('prodBundleNote').value = p?.bundle_note || '';
       const cpEl = document.getElementById('prodCostPrice'); if (cpEl) cpEl.value = (p && p.id && cloudCostsMap[p.id]) ? cloudCostsMap[p.id] : '';
       document.getElementById('prodMarkup').value = p?.markup_pct ?? settings.default_markup_pct ?? 20;
       document.getElementById('prodDesc').value = p?.description || '';
@@ -2234,7 +2343,8 @@
           is_active: document.getElementById('prodActive').checked,
           compare_at_price: Number(document.getElementById('prodCompareAt').value || 0) || null,
           brand: document.getElementById('prodBrand').value.trim(),
-          condition: document.getElementById('prodCondition').value || 'Brand New'
+          condition: document.getElementById('prodCondition').value || 'Brand New',
+          bundle_note: document.getElementById('prodBundleNote').value.trim() || null
         };
         const id = document.getElementById('prodId').value;
         const saveRes = id
@@ -2387,7 +2497,7 @@
     const goLs = document.getElementById('goLowStockBtn');
     if (goLs) goLs.addEventListener('click', () => switchTab('products'));
     [['kycSearchInput', 'input', renderKycTable], ['kycStatusFilter', 'change', renderKycTable],
-     ['ordSearchInput', 'input', renderOrdersTable], ['ordStatusFilter', 'change', renderOrdersTable],
+     ['ordSearchInput', 'input', renderOrdersTable], ['ordStatusFilter', 'change', renderOrdersTable], ['ordBranchFilter', 'change', renderOrdersTable],
      ['custSearchInput', 'input', renderCustomersTable]].forEach(([id, ev, fn]) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener(ev, fn);
@@ -2671,6 +2781,48 @@
     });
 
   })();
+
+    async function loadWaitlistQueue() {
+      const box = document.getElementById('waitlistQueueBody');
+      if (!box) return;
+      box.textContent = 'Loading waitlist...';
+      try {
+        const { data, error } = await sb.from('stock_waitlist').select('*').order('created_at', { ascending: false }).limit(50);
+        if (error) throw error;
+        if (!data || !data.length) {
+          box.innerHTML = '<div class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-gray-500">No waitlist requests yet.</div>';
+          return;
+        }
+        box.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left text-xs">
+          <thead class="bg-gray-50 text-gray-600"><tr><th class="p-2">Product</th><th class="p-2">Customer</th><th class="p-2">City</th><th class="p-2">Status</th><th class="p-2 text-right">Action</th></tr></thead>
+          <tbody class="divide-y divide-gray-100">${data.map((w) => {
+            const wa = AG.cleanWaPhone(w.customer_phone);
+            const msg = `Assalam-o-Alaikum ${w.customer_name}, good news! ${w.product_name} is now back in stock at Al Ghadeer Installments. Reply here or visit https://alghadeer-installments.vercel.app to book yours.`;
+            return `<tr>
+              <td class="p-2 font-semibold">${AG.esc(w.product_name)}</td>
+              <td class="p-2">${AG.esc(w.customer_name)}<div class="text-[11px] text-gray-500">${AG.esc(w.customer_phone)}</div></td>
+              <td class="p-2">${AG.esc(w.city || '-')}</td>
+              <td class="p-2"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${w.status === 'contacted' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${AG.esc(w.status)}</span></td>
+              <td class="p-2 text-right whitespace-nowrap space-x-2">
+                <a href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer" class="text-green-700 font-semibold hover:underline">WhatsApp</a>
+                ${w.status !== 'contacted' ? `<button type="button" data-wlid="${AG.esc(w.id)}" class="text-accent font-semibold hover:underline">Mark Contacted</button>` : ''}
+              </td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>`;
+        box.querySelectorAll('[data-wlid]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const { error: uerr } = await sb.from('stock_waitlist').update({ status: 'contacted' }).eq('id', b.dataset.wlid);
+            if (uerr) { AG.toast(uerr.message, 'error'); return; }
+            AG.toast('Marked contacted', 'success');
+            loadWaitlistQueue();
+          });
+        });
+      } catch (e) {
+        box.innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">Waitlist table not ready yet. Run <code>supabase_part5_wave_e.sql</code> in Supabase first.</div>`;
+      }
+    }
+    document.getElementById('refreshWaitlistBtn')?.addEventListener('click', loadWaitlistQueue);
   </script>
 </body>
 </html>

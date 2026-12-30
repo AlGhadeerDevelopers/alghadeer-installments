@@ -484,7 +484,20 @@
             </div>
           </div>
 
+          <div id="pmBundleBadge" class="hidden mt-2.5 p-2 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-900"></div>
           <a id="pmNotifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-3 w-full py-2.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 text-center hover:bg-amber-100 transition">Out of Stock · Notify Me on WhatsApp</a>
+          <div id="pmWaitlistBox" class="hidden mt-2.5 p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2 text-xs">
+            <div class="font-bold text-gray-900">Join Back-in-Stock Waitlist</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="wlName" type="text" placeholder="Your name" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <input id="wlPhone" type="tel" placeholder="03XX-XXXXXXX" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            </div>
+            <div class="flex gap-2">
+              <input id="wlCity" type="text" placeholder="City (e.g. Chowk Azam)" class="flex-1 px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <button id="wlSubmitBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">Notify Me</button>
+            </div>
+            <div id="wlStatus" class="text-[11px] text-gray-500"></div>
+          </div>
           <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button id="pmAddCartBtn" type="button" class="btn-primary py-2.5 rounded-lg text-sm font-semibold">Add to Cart</button>
             <a id="pmCashBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-lg text-sm font-semibold border border-green-600 bg-green-50 text-green-800 text-center hover:bg-green-100 transition">Buy on Cash (0% Markup)</a>
@@ -1039,6 +1052,22 @@
       if (notifyBtn && addCartBtnEl) {
         const oos = Number(p.stock) <= 0;
         notifyBtn.classList.toggle('hidden', !oos);
+        const wlBox = document.getElementById('pmWaitlistBox');
+        if (wlBox) wlBox.classList.toggle('hidden', !oos);
+        const wlSt = document.getElementById('wlStatus');
+        if (wlSt) wlSt.textContent = '';
+      }
+      const bBadge = document.getElementById('pmBundleBadge');
+      if (bBadge) {
+        if (p.bundle_note && String(p.bundle_note).trim()) {
+          bBadge.textContent = 'Bundle Deal: ' + String(p.bundle_note).trim();
+          bBadge.classList.remove('hidden');
+        } else {
+          bBadge.classList.add('hidden');
+        }
+      }
+      if (notifyBtn && addCartBtnEl) {
+        const oos = Number(p.stock) <= 0;
         addCartBtnEl.disabled = oos;
         addCartBtnEl.classList.toggle('opacity-50', oos);
         const waPhoneOos = AG.cleanWaPhone((settings && settings.social_links && settings.social_links.whatsapp) || settings.phone || '03287892826');
@@ -1880,6 +1909,47 @@
     });
     setTimeout(applyWaveBSettings, 600);
   })();
+
+    document.getElementById('wlSubmitBtn')?.addEventListener('click', async () => {
+      if (!currentProduct) return;
+      const name = (document.getElementById('wlName')?.value || '').trim();
+      const phone = (document.getElementById('wlPhone')?.value || '').trim();
+      const city = (document.getElementById('wlCity')?.value || '').trim();
+      const st = document.getElementById('wlStatus');
+      if (name.length < 2 || phone.length < 7) {
+        if (st) st.innerHTML = '<span class="text-red-600">Enter your valid name and phone number.</span>';
+        return;
+      }
+      const btn = document.getElementById('wlSubmitBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch(window.AG_CONFIG.SUPABASE_URL + '/rest/v1/stock_waitlist', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': window.AG_CONFIG.SUPABASE_PUBLISHABLE_KEY,
+            'Authorization': 'Bearer ' + window.AG_CONFIG.SUPABASE_PUBLISHABLE_KEY,
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({
+            product_id: String(currentProduct.id),
+            product_name: String(currentProduct.name || 'Product'),
+            customer_name: name,
+            customer_phone: phone,
+            city: city || null
+          })
+        });
+        if (!res.ok) throw new Error('Waitlist unavailable right now.');
+        if (st) st.innerHTML = '<span class="text-emerald-700 font-semibold">Saved! We will contact you when restocked.</span>';
+        document.getElementById('wlName').value = '';
+        document.getElementById('wlPhone').value = '';
+        document.getElementById('wlCity').value = '';
+      } catch (e) {
+        if (st) st.innerHTML = '<span class="text-amber-700">Use the WhatsApp notify button above while waitlist sync activates.</span>';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>
