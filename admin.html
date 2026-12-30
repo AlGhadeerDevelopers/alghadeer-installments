@@ -136,7 +136,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-gray-900">Record Business Expense</h2>
-              <p class="text-[11px] text-gray-500">Saved locally in this browser. Use Export CSV or JSON backup regularly so your records stay safe.</p>
+              <p class="text-[11px] text-gray-500">Sync status: <span id="cloudSyncStatus" class="font-semibold text-gray-700">Checking Supabase...</span></p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button id="exportExpensesCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Export Expenses CSV</button>
@@ -529,6 +529,7 @@
     const sb = AG.sb;
     let settings = AG.DEFAULT_SETTINGS;
     let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [], allAuditLogs = [], allBlacklist = [], allReviews = [];
+    let cloudNotesReady = false, cloudExpensesReady = false, cloudNotesMap = {}, cloudExpensesList = [];
     let statusChart = null, monthlyChart = null;
     let currentRole = 'admin';
     let agAdminCaptchaToken = '';
@@ -611,6 +612,37 @@
       renderAuditTable();
       renderReviewsTable();
       renderRecoveryDashboard();
+      try {
+        const [nRes, eRes] = await Promise.all([
+          sb.from('admin_order_notes').select('*'),
+          sb.from('business_expenses').select('*').order('expense_date', { ascending: false })
+        ]);
+        if (!nRes.error && Array.isArray(nRes.data)) {
+          cloudNotesReady = true;
+          cloudNotesMap = {};
+          nRes.data.forEach((row) => { cloudNotesMap[row.order_id] = { text: row.note_text, updated_at: row.updated_at }; });
+        } else cloudNotesReady = false;
+        if (!eRes.error && Array.isArray(eRes.data)) {
+          cloudExpensesReady = true;
+          cloudExpensesList = eRes.data.map((row) => ({
+            id: row.id,
+            date: row.expense_date,
+            category: row.category,
+            description: row.description,
+            amount: Number(row.amount || 0)
+          }));
+        } else cloudExpensesReady = false;
+      } catch (e) { cloudNotesReady = false; cloudExpensesReady = false; }
+      const csEl = document.getElementById('cloudSyncStatus');
+      if (csEl) {
+        if (cloudExpensesReady && cloudNotesReady) {
+          csEl.textContent = 'Cloud Synced (Supabase)';
+          csEl.className = 'font-semibold text-green-700';
+        } else {
+          csEl.textContent = 'Local Browser Only (run supabase_cloud_notes_expenses.sql to sync)';
+          csEl.className = 'font-semibold text-amber-700';
+        }
+      }
       renderProfitTab();
     }
 
@@ -735,15 +767,31 @@
     const AG_EXP_KEY = 'ag_expenses_v1';
 
     function getOrderNotesMap() {
+      if (cloudNotesReady) return cloudNotesMap;
       try { return JSON.parse(localStorage.getItem(AG_NOTES_KEY) || '{}') || {}; } catch (e) { return {}; }
     }
-    function saveOrderNote(orderId, text) {
+    async function saveOrderNote(orderId, text) {
+      const clean = (text || '').trim();
+      const now = new Date().toISOString();
+      if (cloudNotesReady) {
+        if (clean) {
+          const { error } = await sb.from('admin_order_notes').upsert({ order_id: orderId, note_text: clean, updated_at: now });
+          if (error) { AG.toast(error.message, 'error'); return false; }
+          cloudNotesMap[orderId] = { text: clean, updated_at: now };
+        } else {
+          await sb.from('admin_order_notes').delete().eq('order_id', orderId);
+          delete cloudNotesMap[orderId];
+        }
+        return true;
+      }
       const m = getOrderNotesMap();
-      if (text && text.trim()) m[orderId] = { text: text.trim(), updated_at: new Date().toISOString() };
+      if (clean) m[orderId] = { text: clean, updated_at: now };
       else delete m[orderId];
       localStorage.setItem(AG_NOTES_KEY, JSON.stringify(m));
+      return true;
     }
     function getExpensesList() {
+      if (cloudExpensesReady) return cloudExpensesList;
       try { return JSON.parse(localStorage.getItem(AG_EXP_KEY) || '[]') || []; } catch (e) { return []; }
     }
     function saveExpensesList(list) {
@@ -788,9 +836,15 @@
           <td class="p-2.5 font-semibold text-red-700">${AG.fmtPkr(e.amount)}</td>
           <td class="p-2.5 text-right"><button type="button" data-expdel="${AG.esc(e.id)}" class="text-red-700 font-semibold hover:underline">Delete</button></td>
         </tr>`).join('');
-      body.querySelectorAll('[data-expdel]').forEach((btn) => btn.addEventListener('click', () => {
+      body.querySelectorAll('[data-expdel]').forEach((btn) => btn.addEventListener('click', async () => {
         if (!confirm('Delete this expense entry?')) return;
-        saveExpensesList(getExpensesList().filter((x) => x.id !== btn.dataset.expdel));
+        if (cloudExpensesReady) {
+          const { error } = await sb.from('business_expenses').delete().eq('id', btn.dataset.expdel);
+          if (error) { AG.toast(error.message, 'error'); return; }
+          cloudExpensesList = cloudExpensesList.filter((x) => x.id !== btn.dataset.expdel);
+        } else {
+          saveExpensesList(getExpensesList().filter((x) => x.id !== btn.dataset.expdel));
+        }
         renderProfitTab();
         AG.toast('Expense deleted', 'success');
       }));
@@ -1371,10 +1425,11 @@
       const sDiscInput = document.getElementById('settleDiscPct');
       if (sDiscInput) sDiscInput.addEventListener('input', updateSettle);
 
-            document.getElementById('saveOrdNoteBtn').addEventListener('click', () => {
-        saveOrderNote(o.id, document.getElementById('ordPrivateNote').value);
-        document.getElementById('ordNoteSavedAt').textContent = 'Saved just now';
-        AG.toast('Private note saved', 'success');
+            document.getElementById('saveOrdNoteBtn').addEventListener('click', async () => {
+        const ok = await saveOrderNote(o.id, document.getElementById('ordPrivateNote').value);
+        if (!ok) return;
+        document.getElementById('ordNoteSavedAt').textContent = cloudNotesReady ? 'Synced to cloud' : 'Saved locally';
+        AG.toast(cloudNotesReady ? 'Private note synced to cloud' : 'Private note saved locally', 'success');
       });
       document.getElementById('printNocBtn').addEventListener('click', () => printOrderNOC(o, sch));
       document.getElementById('printWarnBtn').addEventListener('click', () => printOrderWarning(o, sch));
@@ -1940,23 +1995,34 @@
 
     const expForm = document.getElementById('expenseForm');
     if (expForm) {
-      expForm.addEventListener('submit', (e) => {
+      expForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const amt = Number(document.getElementById('expAmt').value || 0);
         if (amt <= 0) { AG.toast('Enter valid amount', 'error'); return; }
-        const list = getExpensesList();
-        list.push({
-          id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        const entry = {
           date: document.getElementById('expDate').value || new Date().toISOString().slice(0, 10),
           category: document.getElementById('expCat').value,
           description: document.getElementById('expDesc').value.trim(),
           amount: amt
-        });
-        saveExpensesList(list);
+        };
+        if (cloudExpensesReady) {
+          const { data, error } = await sb.from('business_expenses').insert({
+            expense_date: entry.date,
+            category: entry.category,
+            description: entry.description,
+            amount: entry.amount
+          }).select().single();
+          if (error) { AG.toast(error.message, 'error'); return; }
+          cloudExpensesList.unshift({ id: data.id, date: data.expense_date, category: data.category, description: data.description, amount: Number(data.amount) });
+        } else {
+          const list = getExpensesList();
+          list.push(Object.assign({ id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) }, entry));
+          saveExpensesList(list);
+        }
         document.getElementById('expDesc').value = '';
         document.getElementById('expAmt').value = '';
         renderProfitTab();
-        AG.toast('Expense added', 'success');
+        AG.toast(cloudExpensesReady ? 'Expense saved to cloud' : 'Expense saved locally', 'success');
       });
     }
     const expCsvBtn = document.getElementById('exportExpensesCsvBtn');
