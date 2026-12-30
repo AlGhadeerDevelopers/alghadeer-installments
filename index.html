@@ -115,6 +115,7 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Sticky Header (Zero Admin Links) -->
+  <div id="announcementBar" class="hidden bg-[#003ac5] text-white text-center text-[11px] sm:text-xs font-medium px-3 py-1.5"></div>
   <header class="sticky top-0 z-40 bg-white border-b border-gray-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <a href="index.html" class="flex items-center gap-2.5 shrink-0">
@@ -274,8 +275,18 @@
             <option value="50000">Under Rs. 50,000 / mo</option>
             <option value="50001">Rs. 50,000+ / mo</option>
           </select>
+          <select id="condSelect" class="text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 ring-accent">
+            <option value="all">All Conditions</option>
+            <option value="Brand New">Brand New Only</option>
+            <option value="used">Used / Pre-Owned</option>
+          </select>
+          <select id="brandSelect" class="hidden text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 ring-accent">
+            <option value="all">All Brands</option>
+          </select>
           <select id="sortSelect" class="text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 ring-accent">
             <option value="newest">Sort: Newest</option>
+            <option value="monthly_asc">Lowest Monthly</option>
+            <option value="adv_asc">Lowest Advance</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
           </select>
@@ -545,6 +556,11 @@
           <input id="coNotes" placeholder="Preferred color or delivery instructions" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
         </div>
 
+        <div class="flex gap-2">
+          <input id="coPromoInput" placeholder="Promo code (optional)" class="flex-1 px-3 py-2 border border-gray-200 rounded-lg uppercase ring-accent" />
+          <button id="coPromoApplyBtn" type="button" class="px-3 py-2 rounded-lg border border-gray-300 font-semibold text-gray-800 hover:bg-gray-50">Apply</button>
+        </div>
+        <div id="coPromoMsg" class="hidden text-[11px] font-semibold"></div>
         <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
           <div class="flex justify-between"><span class="text-gray-600">Advance Payable</span><span id="coAdvTotal" class="font-bold text-gray-900">Rs. 0</span></div>
           <div class="flex justify-between"><span class="text-gray-600">Delivery Fee</span><span id="coDeliveryFee" class="font-semibold text-gray-900">Rs. 0</span></div>
@@ -888,6 +904,13 @@
         });
       }
       if (activeCategory !== 'All') list = list.filter((p) => p.category === activeCategory);
+      const condEl = document.getElementById('condSelect');
+      if (condEl && condEl.value !== 'all') {
+        if (condEl.value === 'used') list = list.filter((p) => (p.condition || 'Brand New') !== 'Brand New');
+        else list = list.filter((p) => (p.condition || 'Brand New') === condEl.value);
+      }
+      const brandEl = document.getElementById('brandSelect');
+      if (brandEl && brandEl.value !== 'all') list = list.filter((p) => (p.brand || '').toLowerCase() === brandEl.value.toLowerCase());
       if (q) {
         list = list.filter((p) =>
           (p.name || '').toLowerCase().includes(q) ||
@@ -895,7 +918,11 @@
           (p.description || '').toLowerCase().includes(q)
         );
       }
-      if (sort === 'price_asc') list.sort((a, b) => Number(a.price) - Number(b.price));
+      const getMo = (p) => AG.calcPlan(p.price, Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20), Number(p.markup_pct ?? settings.default_markup_pct ?? 20), 12).monthly;
+      const getAdv = (p) => AG.calcPlan(p.price, Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20), Number(p.markup_pct ?? settings.default_markup_pct ?? 20), 12).advanceAmt;
+      if (sort === 'monthly_asc') list.sort((a, b) => getMo(a) - getMo(b));
+      else if (sort === 'adv_asc') list.sort((a, b) => getAdv(a) - getAdv(b));
+      else if (sort === 'price_asc') list.sort((a, b) => Number(a.price) - Number(b.price));
       else if (sort === 'price_desc') list.sort((a, b) => Number(b.price) - Number(a.price));
       else list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
@@ -929,11 +956,11 @@
               </button>
             </div>
             <div class="p-3 flex flex-col flex-1">
-              <div class="text-[10px] font-medium text-gray-400 uppercase tracking-wide">${AG.esc(p.category || 'Product')}</div>
+              <div class="flex items-center justify-between gap-1"><span class="text-[10px] font-medium text-gray-400 uppercase tracking-wide truncate">${AG.esc(p.brand ? p.brand + " | " + (p.category || "Product") : (p.category || "Product"))}</span>${(p.condition && p.condition !== "Brand New") ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap">${AG.esc(p.condition)}</span>` : ""}</div>
               <div class="mt-1 text-xs sm:text-sm font-semibold text-gray-900 line-clamp-2 leading-snug">${AG.esc(p.name)}</div>
               <div class="mt-auto pt-2.5">
                 <div class="text-sm font-extrabold text-gray-900">${AG.fmtPkr(plan.advanceAmt)} <span class="text-orange-600 font-semibold text-xs">Advance</span></div>
-                <div class="text-[11px] text-gray-500 mt-0.5">From ${AG.fmtPkr(plan.monthly)}/mo • Cash ${AG.fmtPkr(plan.cash)}</div>
+                <div class="text-[11px] text-gray-500 mt-0.5">From ${AG.fmtPkr(plan.monthly)}/mo • Cash ${p.compare_at_price && Number(p.compare_at_price) > Number(p.price) ? `<span class="line-through text-gray-400 mr-1">${AG.fmtPkr(p.compare_at_price)}</span>` : ""}${AG.fmtPkr(plan.cash)}</div>
               </div>
             </div>
           </div>
@@ -1728,6 +1755,74 @@
     }
 
     init();
+
+    // === PART 2 (WAVE B): Announcement Bar, Brand Filter, Promo Validation & Optional Analytics ===
+    function applyWaveBSettings() {
+      const bar = document.getElementById('announcementBar');
+      if (bar) {
+        if (settings.announcement_active && settings.announcement_text) {
+          bar.textContent = settings.announcement_text;
+          bar.classList.remove('hidden');
+        } else {
+          bar.classList.add('hidden');
+        }
+      }
+      const bSel = document.getElementById('brandSelect');
+      if (bSel) {
+        const brands = [...new Set(products.filter((p) => p.is_active !== false && p.brand).map((p) => String(p.brand).trim()))].sort();
+        if (brands.length) {
+          const cur = bSel.value;
+          bSel.innerHTML = '<option value="all">All Brands</option>' + brands.map((b) => `<option value="${AG.esc(b)}">${AG.esc(b)}</option>`).join('');
+          if (brands.includes(cur)) bSel.value = cur;
+          bSel.classList.remove('hidden');
+        }
+      }
+      if (settings.ga4_id && /^G-[A-Z0-9]+$/i.test(settings.ga4_id) && !document.getElementById('ag-ga4-script')) {
+        const gs = document.createElement('script');
+        gs.id = 'ag-ga4-script'; gs.async = true;
+        gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(settings.ga4_id);
+        document.head.appendChild(gs);
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){ window.dataLayer.push(arguments); }
+        gtag('js', new Date()); gtag('config', settings.ga4_id);
+      }
+      if (settings.meta_pixel_id && /^\d{8,20}$/.test(settings.meta_pixel_id) && !window.fbq) {
+        const ps = document.createElement('script');
+        ps.textContent = "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','" + settings.meta_pixel_id + "');fbq('track','PageView');";
+        document.head.appendChild(ps);
+      }
+    }
+    const condSelectEl = document.getElementById('condSelect');
+    if (condSelectEl) condSelectEl.addEventListener('change', renderProducts);
+    const brandSelectEl = document.getElementById('brandSelect');
+    if (brandSelectEl) brandSelectEl.addEventListener('change', renderProducts);
+    const coPromoApplyBtn = document.getElementById('coPromoApplyBtn');
+    if (coPromoApplyBtn) coPromoApplyBtn.addEventListener('click', async () => {
+      const code = (document.getElementById('coPromoInput').value || '').trim().toUpperCase();
+      const msg = document.getElementById('coPromoMsg');
+      msg.classList.remove('hidden');
+      if (!code) { msg.textContent = 'Enter a promo code first.'; msg.className = 'text-[11px] font-semibold text-amber-700'; return; }
+      const { data, error } = await sb.from('promo_codes').select('*').eq('code', code).eq('is_active', true).maybeSingle();
+      if (error || !data) {
+        msg.textContent = 'Invalid or inactive promo code.';
+        msg.className = 'text-[11px] font-semibold text-red-700';
+        return;
+      }
+      const orderSum = cart.reduce((s, i) => s + Number(i.price || 0), 0);
+      if (Number(data.min_order || 0) > orderSum) {
+        msg.textContent = `Minimum order ${AG.fmtPkr(data.min_order)} required for ${data.code}.`;
+        msg.className = 'text-[11px] font-semibold text-amber-700';
+        return;
+      }
+      const disc = data.discount_type === 'percent' ? `${data.discount_value}% off` : AG.fmtPkr(data.discount_value) + ' off';
+      msg.textContent = `Applied ${data.code} (${disc})! Mentioned in order notes for Admin verification.`;
+      msg.className = 'text-[11px] font-semibold text-green-700';
+      const notesEl = document.getElementById('coNotes');
+      if (notesEl && !notesEl.value.includes(`[PROMO:${data.code}]`)) {
+        notesEl.value = (notesEl.value ? notesEl.value + ' ' : '') + `[PROMO:${data.code} ${disc}]`;
+      }
+    });
+    setTimeout(applyWaveBSettings, 600);
   })();
   </script>
 </body>

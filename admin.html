@@ -384,11 +384,47 @@
                 <input id="socTt" placeholder="TikTok URL" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
               </div>
             </div>
+            <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2.5">
+              <div class="font-bold text-gray-800">Announcement Bar &amp; Analytics (Wave B)</div>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="setAnnActive" type="checkbox" class="accent-[var(--accent)]" />
+                <span class="font-semibold text-gray-700">Show top announcement strip on store</span>
+              </label>
+              <input id="setAnnText" placeholder="e.g. Free delivery in Chowk Azam &amp; Layyah | 0% markup on Cash Orders" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="setGa4Id" placeholder="Google Analytics ID (e.g. G-XXXXXXXXXX)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
+                <input id="setMetaPixelId" placeholder="Meta / FB Pixel ID (digits only)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
+              </div>
+            </div>
 
             <div class="flex justify-end">
               <button id="saveSettingsBtn" type="submit" class="btn-primary px-6 py-2.5 rounded-lg text-sm font-semibold">Save Settings</button>
             </div>
           </form>
+          <div class="mt-6 pt-5 border-t border-gray-200 space-y-3 text-xs">
+            <div>
+              <h3 class="text-sm font-bold text-gray-900">Promo / Discount Codes</h3>
+              <p class="text-[11px] text-gray-500">Create checkout discount codes (customers apply them at checkout).</p>
+            </div>
+            <form id="promoForm" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <input id="prCode" required placeholder="CODE (e.g. EID500)" class="px-3 py-2 border border-gray-200 rounded-lg uppercase ring-accent" />
+              <select id="prType" class="px-3 py-2 border border-gray-200 rounded-lg bg-white ring-accent">
+                <option value="fixed">Fixed Rs.</option>
+                <option value="percent">Percent %</option>
+              </select>
+              <input id="prVal" type="number" min="1" required placeholder="Value" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <input id="prMin" type="number" min="0" value="0" placeholder="Min Order Rs." class="px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
+              <button type="submit" class="btn-primary px-3 py-2 rounded-lg font-semibold">+ Add Code</button>
+            </form>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-gray-50 text-gray-600">
+                  <tr><th class="p-2">Code</th><th class="p-2">Discount</th><th class="p-2">Min Order</th><th class="p-2">Status</th><th class="p-2 text-right">Action</th></tr>
+                </thead>
+                <tbody id="promoTableBody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- Delivery Cities CRUD -->
@@ -518,6 +554,17 @@
           <div><label class="block font-semibold text-gray-700 mb-1">Min Advance %</label><input id="prodMinAdv" type="number" value="20" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
           <div><label class="block font-semibold text-gray-700 mb-1">Markup %</label><input id="prodMarkup" type="number" value="20" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
           <div><label class="block font-semibold text-gray-700 mb-1">Cost Price (Admin Only)</label><input id="prodCostPrice" type="number" min="0" placeholder="Private purchase cost" class="w-full px-3 py-2 border border-amber-200 bg-amber-50/40 rounded-lg ring-accent" /></div>
+          <div><label class="block font-semibold text-gray-700 mb-1">Compare-At / Old Price (Optional)</label><input id="prodCompareAt" type="number" min="0" placeholder="e.g. 32000 (strikethrough)" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+          <div><label class="block font-semibold text-gray-700 mb-1">Brand</label><input id="prodBrand" type="text" placeholder="e.g. Samsung, Dawlance, Haier" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+          <div><label class="block font-semibold text-gray-700 mb-1">Condition</label>
+            <select id="prodCondition" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white">
+              <option value="Brand New">Brand New</option>
+              <option value="Open Box">Open Box</option>
+              <option value="Used - Like New">Used - Like New</option>
+              <option value="Used - Good">Used - Good</option>
+              <option value="Refurbished">Refurbished</option>
+            </select>
+          </div>
         </div>
         <div><label class="block font-semibold text-gray-700 mb-1">Description</label><textarea id="prodDesc" rows="2" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent"></textarea></div>
 
@@ -628,6 +675,7 @@
     let settings = AG.DEFAULT_SETTINGS;
     let allKyc = [], allOrders = [], allSchedules = [], allProofs = [], allProducts = [], allProfiles = [], allAuditLogs = [], allBlacklist = [], allReviews = [];
     let cloudNotesReady = false, cloudExpensesReady = false, cloudCostsReady = false, cloudNotesMap = {}, cloudExpensesList = [], cloudTrashExpenses = [], cloudCostsMap = {}, part1SchColsReady = false;
+    let promoCodesList = [], cloudPromosReady = false;
     let statusChart = null, monthlyChart = null;
     let currentRole = 'admin';
     let agAdminCaptchaToken = '';
@@ -711,10 +759,11 @@
       renderReviewsTable();
       renderRecoveryDashboard();
       try {
-        const [nRes, eRes, cRes] = await Promise.all([
+        const [nRes, eRes, cRes, prRes] = await Promise.all([
           sb.from('admin_order_notes').select('*'),
           sb.from('business_expenses').select('*').order('expense_date', { ascending: false }),
-          sb.from('product_costs').select('*')
+          sb.from('product_costs').select('*'),
+          sb.from('promo_codes').select('*').order('created_at', { ascending: false })
         ]);
         if (!nRes.error && Array.isArray(nRes.data)) {
           cloudNotesReady = true;
@@ -745,6 +794,8 @@
           cRes.data.forEach((row) => { cloudCostsMap[row.product_id] = Number(row.cost_price || 0); });
         } else cloudCostsReady = false;
         part1SchColsReady = allSchedules.length === 0 ? true : ('paid_amount' in allSchedules[0] && 'payment_method' in allSchedules[0]);
+        if (!prRes.error && Array.isArray(prRes.data)) { cloudPromosReady = true; promoCodesList = prRes.data; } else cloudPromosReady = false;
+        renderPromoTable();
       } catch (e) { cloudNotesReady = false; cloudExpensesReady = false; cloudCostsReady = false; }
       const hEl = document.getElementById('systemHealthBar');
       if (hEl) {
@@ -1299,6 +1350,10 @@
       document.getElementById('socIg').value = soc.instagram || '';
       document.getElementById('socYt').value = soc.youtube || '';
       document.getElementById('socTt').value = soc.tiktok || '';
+      document.getElementById('setAnnActive').checked = !!settings.announcement_active;
+      document.getElementById('setAnnText').value = settings.announcement_text || '';
+      document.getElementById('setGa4Id').value = settings.ga4_id || '';
+      document.getElementById('setMetaPixelId').value = settings.meta_pixel_id || '';
     }
 
     function renderKycTable() {
@@ -1861,6 +1916,9 @@
       document.getElementById('prodPrice').value = p?.price || '';
       document.getElementById('prodStock').value = p?.stock ?? 5;
       document.getElementById('prodMinAdv').value = p?.min_advance_pct ?? settings.min_advance_pct ?? 20;
+      document.getElementById('prodCompareAt').value = p?.compare_at_price || '';
+      document.getElementById('prodBrand').value = p?.brand || '';
+      document.getElementById('prodCondition').value = p?.condition || 'Brand New';
       const cpEl = document.getElementById('prodCostPrice'); if (cpEl) cpEl.value = (p && p.id && cloudCostsMap[p.id]) ? cloudCostsMap[p.id] : '';
       document.getElementById('prodMarkup').value = p?.markup_pct ?? settings.default_markup_pct ?? 20;
       document.getElementById('prodDesc').value = p?.description || '';
@@ -2077,7 +2135,11 @@
             whatsapp: 'https://wa.me/' + AG.cleanWaPhone(document.getElementById('setPhone').value.trim())
           },
           cities: editingCities,
-          categories: editingCategories
+          categories: editingCategories,
+          announcement_active: document.getElementById('setAnnActive').checked,
+          announcement_text: document.getElementById('setAnnText').value.trim(),
+          ga4_id: document.getElementById('setGa4Id').value.trim(),
+          meta_pixel_id: document.getElementById('setMetaPixelId').value.trim()
         };
         const { error } = await sb.from('store_settings').update(payload).eq('id', 1);
         if (error) throw error;
@@ -2124,7 +2186,10 @@
             price: Number(v.price || 0),
             image_url: v.image_url || ''
           })),
-          is_active: document.getElementById('prodActive').checked
+          is_active: document.getElementById('prodActive').checked,
+          compare_at_price: Number(document.getElementById('prodCompareAt').value || 0) || null,
+          brand: document.getElementById('prodBrand').value.trim(),
+          condition: document.getElementById('prodCondition').value || 'Brand New'
         };
         const id = document.getElementById('prodId').value;
         const saveRes = id
@@ -2473,6 +2538,66 @@
           </div>
         </div>`;
       printWithQrWait(area);
+    });
+
+
+    // === PART 2 (WAVE B): Promo Codes Manager ===
+    function renderPromoTable() {
+      const body = document.getElementById('promoTableBody');
+      if (!body) return;
+      if (!cloudPromosReady) {
+        body.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-amber-700">Run supabase_part2_wave_b.sql to enable promo codes.</td></tr>';
+        return;
+      }
+      if (!promoCodesList.length) {
+        body.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-gray-500">No promo codes yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = promoCodesList.map((pr) => `<tr>
+        <td class="p-2 font-mono font-bold text-gray-900">${AG.esc(pr.code)}</td>
+        <td class="p-2 font-semibold text-green-700">${pr.discount_type === 'percent' ? pr.discount_value + '%' : AG.fmtPkr(pr.discount_value)}</td>
+        <td class="p-2">${AG.fmtPkr(pr.min_order || 0)}</td>
+        <td class="p-2">${pr.is_active ? AG.statusBadge('active') : AG.statusBadge('rejected')}</td>
+        <td class="p-2 text-right space-x-2">
+          <button type="button" data-prtoggle="${AG.esc(pr.code)}" class="text-accent font-semibold hover:underline">${pr.is_active ? 'Pause' : 'Activate'}</button>
+          <button type="button" data-prdel="${AG.esc(pr.code)}" class="text-red-700 font-semibold hover:underline">Delete</button>
+        </td>
+      </tr>`).join('');
+      body.querySelectorAll('[data-prtoggle]').forEach((b) => b.addEventListener('click', async () => {
+        const pr = promoCodesList.find((x) => x.code === b.dataset.prtoggle);
+        if (!pr) return;
+        const { error } = await sb.from('promo_codes').update({ is_active: !pr.is_active }).eq('code', pr.code);
+        if (error) { AG.toast(error.message, 'error'); return; }
+        AG.toast('Promo code updated', 'success');
+        await loadAll();
+      }));
+      body.querySelectorAll('[data-prdel]').forEach((b) => b.addEventListener('click', async () => {
+        const ok = await askConfirm('Delete Promo Code?', `Delete promo code "${b.dataset.prdel}"?`, { okText: 'Delete' });
+        if (!ok) return;
+        const { error } = await sb.from('promo_codes').delete().eq('code', b.dataset.prdel);
+        if (error) { AG.toast(error.message, 'error'); return; }
+        AG.toast('Promo code deleted', 'success');
+        await loadAll();
+      }));
+    }
+
+    document.getElementById('promoForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!cloudPromosReady) { AG.toast('Run supabase_part2_wave_b.sql first', 'error'); return; }
+      const code = document.getElementById('prCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const payload = {
+        code,
+        discount_type: document.getElementById('prType').value,
+        discount_value: Number(document.getElementById('prVal').value || 0),
+        min_order: Number(document.getElementById('prMin').value || 0),
+        is_active: true
+      };
+      if (!code || payload.discount_value <= 0) { AG.toast('Enter valid code & value', 'error'); return; }
+      const { error } = await sb.from('promo_codes').upsert(payload);
+      if (error) { AG.toast(error.message, 'error'); return; }
+      document.getElementById('promoForm').reset();
+      AG.toast('Promo code saved!', 'success');
+      await loadAll();
     });
 
   })();
