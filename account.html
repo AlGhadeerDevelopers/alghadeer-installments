@@ -418,6 +418,24 @@
       document.getElementById('g2Relation').value = g2.relation || '';
     }
 
+    async function printWithQrWait(area) {
+      area.classList.remove('hidden');
+      const imgs = Array.from(area.querySelectorAll('img'));
+      if (imgs.length) {
+        await Promise.all(imgs.map((img) => {
+          if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+          return new Promise((resolve) => {
+            const done = () => resolve();
+            const timer = setTimeout(done, 3000);
+            img.addEventListener('load', () => { clearTimeout(timer); done(); }, { once: true });
+            img.addEventListener('error', () => { clearTimeout(timer); done(); }, { once: true });
+          });
+        }));
+      }
+      window.print();
+      area.classList.add('hidden');
+    }
+
     function renderOrders() {
       const wrap = document.getElementById('myOrdersList');
       if (!myOrders.length) {
@@ -435,7 +453,8 @@
       wrap.innerHTML = myOrders.map((o) => {
         const sch = mySchedules.filter((s) => s.order_id === o.id);
         const itemsText = Array.isArray(o.items) ? o.items.map((i) => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''}`).join(', ') : 'Order Items';
-        const curStage = o.tracking_stage || (o.status === 'completed' ? 'completed' : o.status === 'active' ? 'advance_verified' : 'placed');
+        const baseStage = o.tracking_stage || (o.status === 'completed' ? 'completed' : o.status === 'active' ? 'advance_verified' : 'placed');
+        const curStage = (baseStage === 'placed' && myKyc && myKyc.status === 'approved') ? 'kyc_approved' : baseStage;
         const curIdx = Math.max(0, STAGES.findIndex((st) => st.k === curStage));
         const timelineHtml = `
           <div class="pt-2 border-t border-gray-100">
@@ -544,9 +563,7 @@
               <img src="${qrUrl}" style="width:76px;height:76px;border:1px solid #e5e7eb;padding:2px;border-radius:6px;" />
             </div>
           </div>`;
-          area.classList.remove('hidden');
-          window.print();
-          area.classList.add('hidden');
+          printWithQrWait(area);
         });
       });
       wrap.querySelectorAll('[data-print]').forEach((b) => {
@@ -604,9 +621,7 @@
           </div>
         </div>
       `;
-      area.classList.remove('hidden');
-      window.print();
-      area.classList.add('hidden');
+      printWithQrWait(area);
     }
 
     function printAgreement(orderId) {
@@ -639,9 +654,7 @@
           </div>
         </div>
       `;
-      area.classList.remove('hidden');
-      window.print();
-      area.classList.add('hidden');
+      printWithQrWait(area);
     }
 
     // Capture recovery & error flags from URL hash/search BEFORE Supabase clears them
