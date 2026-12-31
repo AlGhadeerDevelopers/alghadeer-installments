@@ -344,6 +344,16 @@
             </div>
             <div id="codReconBody" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]"></div>
           </div>
+          <div id="compliancePackPanel" class="p-4 rounded-xl bg-gray-50/70 border border-gray-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <div>
+              <div class="font-bold text-gray-900">Compliance, FBR &amp; Audit-Trail Exports</div>
+              <div class="text-[11px] text-gray-500">SECP CUIN: 0368510 | FBR NTN: K718254 | Download ready-to-file CSV packs.</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportAccountantCsvBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Accountant / FBR CSV</button>
+              <button id="exportAuditCsvBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Audit Trail CSV</button>
+            </div>
+          </div>
           <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]" id="recBucketBar">
             <button type="button" data-rb="all" class="px-2.5 py-1 rounded-full border border-accent bg-blue-50 text-accent font-semibold">All Due / Overdue</button>
             <button type="button" data-rb="today" class="px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-700 font-semibold">Due Today</button>
@@ -1807,6 +1817,7 @@
           <button id="printFileBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-800 bg-white hover:bg-gray-50 font-semibold">Print Full Order File</button>
           <button id="printLegalPackBtn" type="button" class="px-4 py-2 rounded-lg border border-red-300 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Legal Recovery Pack</button>
           <button id="printLabelBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-800 bg-white hover:bg-gray-50 font-semibold">Shipping Label</button>
+          <button id="printInvoiceBtn" type="button" class="px-4 py-2 rounded-lg border border-accent text-accent bg-blue-50 hover:bg-blue-100 font-semibold">Official Invoice</button>
         </div>
         <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2 text-xs">
           <div class="flex items-center justify-between">
@@ -2031,6 +2042,7 @@
       document.getElementById('printFileBtn').addEventListener('click', () => printOrderFile(o, sch));
       document.getElementById('printLegalPackBtn')?.addEventListener('click', () => printLegalPack(o, sch));
       document.getElementById('printLabelBtn')?.addEventListener('click', () => printShippingLabel(o));
+      document.getElementById('printInvoiceBtn')?.addEventListener('click', () => printOfficialInvoice(o));
       document.getElementById('saveCodBtn')?.addEventListener('click', async () => {
         const upd = {
           rider_name: (document.getElementById('ordRider')?.value || '').trim() || null,
@@ -4080,6 +4092,82 @@
       document.getElementById('suImei').value = '';
       AG.toast('Unit stocked in!', 'success');
       loadSerialUnits();
+    });
+
+    function printOfficialInvoice(o) {
+      const idx = Math.max(1, (allOrders || []).findIndex((x) => x.id === o.id) + 1);
+      const yr = new Date(o.created_at || Date.now()).getFullYear();
+      const invNo = `AGI-INV-${yr}-${String(idx).padStart(4, '0')}`;
+      const items = Array.isArray(o.items) ? o.items : [];
+      const rows = items.map((it) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;">${AG.esc(it.name || 'Item')}${it.variant ? ' (' + AG.esc(it.variant) + ')' : ''}</td><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:center;">${Number(it.qty || 1)}</td><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;">${AG.fmtPkr(it.price || o.total_amount)}</td></tr>`).join('');
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=' + encodeURIComponent(AG.cfg.SITE_URL + '/verify.html?ref=' + encodeURIComponent(o.id));
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;max-width:720px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:26px;font-size:12px;color:#111827;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #003ac5;padding-bottom:12px;margin-bottom:16px;">
+          <div>
+            <img src="assets/logo-full.png" alt="Logo" style="height:46px;" />
+            <div style="font-size:10px;color:#4b5563;margin-top:4px;">AL GHADEER DIGITAL SERVICES (SMC-PRIVATE) LIMITED<br/>SECP CUIN: 0368510 | FBR NTN: K718254 | Chowk Azam, Layyah</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:800;font-size:16px;color:#003ac5;">OFFICIAL INVOICE</div>
+            <div><b>${AG.esc(invNo)}</b></div>
+            <div>Order: ${AG.esc(o.id)}</div>
+            <div>Date: ${AG.fmtDate(o.created_at)}</div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px;font-size:12px;">
+          <b>Billed To:</b> ${AG.esc(o.customer_name)} | ${AG.esc(o.customer_phone)} | ${AG.esc(o.city || '-')}
+          ${o.address ? '<br/><span style="color:#4b5563;">' + AG.esc(o.address) + '</span>' : ''}
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+          <thead><tr style="background:#f3f4f6;text-align:left;"><th style="padding:6px 8px;">Description</th><th style="padding:6px 8px;text-align:center;">Qty</th><th style="padding:6px 8px;text-align:right;">Unit Price</th></tr></thead>
+          <tbody>${rows || `<tr><td style="padding:6px 8px;">Installment Order</td><td style="padding:6px 8px;text-align:center;">1</td><td style="padding:6px 8px;text-align:right;">${AG.fmtPkr(o.total_amount)}</td></tr>`}</tbody>
+        </table>
+        <div style="max-width:280px;margin-left:auto;font-size:12px;line-height:1.8;">
+          <div style="display:flex;justify-content:space-between;"><span>Advance Paid:</span><b>${AG.fmtPkr(o.advance_amount)}</b></div>
+          <div style="display:flex;justify-content:space-between;"><span>Plan:</span><b>${AG.fmtPkr(o.monthly_amount)} x ${o.tenure_months} mo</b></div>
+          <div style="display:flex;justify-content:space-between;border-top:2px solid #111827;padding-top:4px;font-size:14px;"><span>Total Payable:</span><b>${AG.fmtPkr(o.total_amount)}</b></div>
+        </div>
+        <div style="margin-top:26px;display:flex;justify-content:space-between;align-items:flex-end;">
+          <div style="border-top:1px solid #111827;width:190px;padding-top:4px;font-size:10px;">Authorized Sign &amp; Stamp</div>
+          <img src="${qrUrl}" alt="QR" style="width:74px;height:74px;border:1px solid #e5e7eb;border-radius:4px;" />
+        </div>
+      </div>`;
+      printWithQrWait(area);
+    }
+
+    document.getElementById('exportAccountantCsvBtn')?.addEventListener('click', () => {
+      const rows = [['Type', 'Date', 'Ref', 'Party / Category', 'Amount PKR', 'Status', 'Method / Note']];
+      (allOrders || []).forEach((o) => {
+        if (['active', 'approved', 'completed'].includes(o.status) && Number(o.advance_amount || 0) > 0) {
+          rows.push(['ADVANCE_IN', String(o.created_at || '').slice(0, 10), o.id, o.customer_name || '', o.advance_amount, o.status, o.branch || 'Chowk Azam Main']);
+        }
+      });
+      (allSchedules || []).filter((s) => s.status === 'paid').forEach((s) => {
+        rows.push(['INSTALLMENT_IN', String(s.paid_at || s.due_date || '').slice(0, 10), s.order_id, `Inst #${s.installment_no}`, Number(s.paid_amount ?? s.amount ?? 0), 'paid', s.payment_method || '']);
+      });
+      (typeof cloudExpenses !== 'undefined' ? cloudExpenses : []).filter((e) => !e.is_deleted).forEach((e) => {
+        rows.push(['EXPENSE_OUT', String(e.expense_date || e.created_at || '').slice(0, 10), e.id || '', e.category || 'Expense', -Math.abs(Number(e.amount || 0)), 'recorded', e.note || '']);
+      });
+      const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'alghadeer-fbr-accountant-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      AG.toast('Accountant / FBR CSV exported!', 'success');
+    });
+
+    document.getElementById('exportAuditCsvBtn')?.addEventListener('click', () => {
+      const logs = (typeof allAuditLogs !== 'undefined' ? allAuditLogs : []);
+      if (!logs.length) { AG.toast('No audit logs loaded yet', 'error'); return; }
+      const rows = [['Timestamp', 'Action', 'Target Type', 'Target ID', 'Actor']];
+      logs.forEach((l) => rows.push([l.created_at || '', l.action || '', l.target_type || '', l.target_id || '', l.actor_email || l.actor_id || '']));
+      const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'alghadeer-audit-trail-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      AG.toast('Audit Trail CSV exported!', 'success');
     });
   </script>
 
