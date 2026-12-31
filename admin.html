@@ -30,6 +30,8 @@
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- Offline Connectivity Banner (Wave W) -->
+  <div id="offlineBanner" class="hidden bg-gray-900 text-white text-center text-[11px] font-semibold px-3 py-1.5">You are offline. Viewing cached admin screen; reconnect before saving changes.</div>
 
   <!-- Header -->
   <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
@@ -100,6 +102,35 @@
         <div class="card p-4"><div class="text-[11px] text-gray-500">Pending Proofs</div><div id="kpiProofs" class="text-xl font-extrabold text-accent mt-1">0</div></div>
         <div class="card p-4"><div class="text-[11px] text-gray-500">Overdue</div><div id="kpiOverdue" class="text-xl font-extrabold text-red-600 mt-1">0</div></div>
         <div class="card p-4"><div class="text-[11px] text-gray-500">Customers</div><div id="kpiCustomers" class="text-xl font-extrabold text-gray-900 mt-1">0</div></div>
+      </div>
+
+      <!-- CEO Today at a Glance Morning Cockpit (Wave Z) -->
+      <div id="ceoCockpit" class="card p-4 space-y-3 border-l-4 border-accent">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-gray-900">Today at a Glance</h2>
+            <p class="text-[11px] text-gray-500">Live morning cockpit | <span id="cockpitDate">Today</span></p>
+          </div>
+          <button id="refreshCockpitBtn" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-gray-300 bg-white hover:bg-gray-50">Refresh Cockpit</button>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-gray-50 border border-gray-200">
+            <div class="text-[11px] text-gray-500">Due Today</div>
+            <div id="cpDueToday" class="text-sm font-extrabold text-gray-900 mt-0.5">0 (Rs. 0)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-red-50 border border-red-200">
+            <div class="text-[11px] text-red-700">Overdue 7+ Days</div>
+            <div id="cpOverdue7" class="text-sm font-extrabold text-red-800 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[11px] text-amber-800">Pending Approvals</div>
+            <div id="cpPending" class="text-sm font-extrabold text-amber-900 mt-0.5">0 KYC | 0 Proofs</div>
+          </div>
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+            <div class="text-[11px] text-blue-800">Low Stock SKUs</div>
+            <div id="cpLowStock" class="text-sm font-extrabold text-blue-900 mt-0.5">0</div>
+          </div>
+        </div>
       </div>
 
       <!-- Low Stock Alert Banner -->
@@ -293,6 +324,20 @@
             <div class="flex flex-wrap gap-2"><button id="printRouteSheetBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Print Route Sheet</button><button id="exportBroadcastCsvBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Export Broadcast CSV</button><button id="fullBackupBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Download Full JSON Backup</button></div>
           </div>
           <div id="backupReminderBar" class="p-2.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 bg-gray-50 border-gray-200 text-gray-700"></div>
+          <!-- Backup JSON Diff & Verify Viewer (Wave X) -->
+          <div id="backupDiffPanel" class="p-3.5 rounded-xl border border-gray-200 bg-white space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-gray-900">Backup JSON Verify &amp; Diff Viewer</div>
+                <div class="text-[11px] text-gray-500">Select a downloaded alghadeer-backup-*.json file to compare against live records (read-only, stays on device).</div>
+              </div>
+              <label class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-gray-300 bg-gray-50 hover:bg-gray-100 cursor-pointer">
+                Choose Backup JSON
+                <input id="backupVerifyFile" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+            <div id="backupDiffResult" class="hidden text-[11px] space-y-2"></div>
+          </div>
           <div id="staffPerfCard" class="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
               <div class="font-bold text-gray-900">Staff Collection &amp; Branch Summary</div>
@@ -4389,6 +4434,120 @@
     document.getElementById('lockSignOutBtn')?.addEventListener('click', async () => {
       if (typeof sb !== 'undefined' && sb.auth) await sb.auth.signOut();
       window.location.href = 'index.html';
+    });
+
+    // Wave W: Offline Connectivity Banner
+    (function initOfflineBanner() {
+      const ob = document.getElementById('offlineBanner');
+      if (!ob) return;
+      const syncOnline = () => ob.classList.toggle('hidden', navigator.onLine !== false);
+      window.addEventListener('online', syncOnline);
+      window.addEventListener('offline', syncOnline);
+      syncOnline();
+    })();
+
+    // Wave Z: CEO Today at a Glance Morning Cockpit
+    function renderCeoCockpit() {
+      const dateEl = document.getElementById('cockpitDate');
+      const dueEl = document.getElementById('cpDueToday');
+      const ovEl = document.getElementById('cpOverdue7');
+      const pendEl = document.getElementById('cpPending');
+      const lowEl = document.getElementById('cpLowStock');
+      if (!dueEl || !ovEl || !pendEl || !lowEl) return;
+
+      const today = new Date();
+      const todayIso = today.toISOString().slice(0, 10);
+      if (dateEl) dateEl.textContent = todayIso;
+
+      const scheds = Array.isArray(allSchedules) ? allSchedules : [];
+      const kycs = Array.isArray(allKyc) ? allKyc : [];
+      const proofs = Array.isArray(allProofs) ? allProofs : [];
+      const prods = Array.isArray(allProducts) ? allProducts : [];
+
+      let dueTodayCount = 0;
+      let dueTodayAmt = 0;
+      let overdue7Count = 0;
+      const todayMs = new Date(todayIso + 'T00:00:00').getTime();
+
+      scheds.forEach((s) => {
+        const st = String(s.status || '').toLowerCase();
+        if (st === 'paid' || st === 'waived' || st === 'cancelled') return;
+        const dueStr = String(s.due_date || '').slice(0, 10);
+        if (!dueStr) return;
+        const rem = Math.max(0, Number(s.amount || 0) - Number(s.paid_amount || 0));
+        if (dueStr === todayIso) {
+          dueTodayCount += 1;
+          dueTodayAmt += rem;
+        }
+        const dueMs = new Date(dueStr + 'T00:00:00').getTime();
+        const diffDays = Math.floor((todayMs - dueMs) / 86400000);
+        if (diffDays >= 7) overdue7Count += 1;
+      });
+
+      const pendingKyc = kycs.filter((k) => String(k.status || '').toLowerCase() === 'pending').length;
+      const pendingProofs = proofs.filter((p) => String(p.status || '').toLowerCase() === 'pending').length;
+      const lowStock = prods.filter((p) => p.active !== false && Number(p.stock_qty ?? p.stock ?? 0) <= 3).length;
+
+      dueEl.textContent = dueTodayCount + ' (' + (typeof AG !== 'undefined' && AG.fmtPKR ? AG.fmtPKR(dueTodayAmt) : 'Rs. ' + Math.round(dueTodayAmt).toLocaleString()) + ')';
+      ovEl.textContent = String(overdue7Count);
+      pendEl.textContent = pendingKyc + ' KYC | ' + pendingProofs + ' Proofs';
+      lowEl.textContent = String(lowStock);
+    }
+    document.getElementById('refreshCockpitBtn')?.addEventListener('click', () => {
+      renderCeoCockpit();
+      if (typeof AG !== 'undefined' && AG.toast) AG.toast('Cockpit refreshed', 'success');
+    });
+    setTimeout(renderCeoCockpit, 1400);
+    setTimeout(renderCeoCockpit, 3500);
+
+    // Wave X: Backup JSON Verify & Diff Viewer
+    document.getElementById('backupVerifyFile')?.addEventListener('change', (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      const out = document.getElementById('backupDiffResult');
+      if (!file || !out) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          const data = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : null;
+          if (!data) {
+            out.classList.remove('hidden');
+            out.innerHTML = '<div class="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800">Invalid backup file: missing <b>data</b> object.</div>';
+            return;
+          }
+          const liveMap = {
+            products: Array.isArray(allProducts) ? allProducts.length : 0,
+            profiles: Array.isArray(allProfiles) ? allProfiles.length : 0,
+            kyc_applications: Array.isArray(allKyc) ? allKyc.length : 0,
+            orders: Array.isArray(allOrders) ? allOrders.length : 0,
+            installment_schedules: Array.isArray(allSchedules) ? allSchedules.length : 0,
+            payment_proofs: Array.isArray(allProofs) ? allProofs.length : 0,
+            defaulter_blacklist: Array.isArray(allBlacklist) ? allBlacklist.length : 0,
+            admin_audit_logs: Array.isArray(allAuditLogs) ? allAuditLogs.length : 0
+          };
+          const rows = Object.keys(liveMap).map((k) => {
+            const bCount = Array.isArray(data[k]) ? data[k].length : 0;
+            const lCount = liveMap[k];
+            const diff = lCount - bCount;
+            const badge = diff === 0
+              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Match</span>'
+              : (diff > 0
+                ? '<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold">+' + diff + ' live</span>'
+                : '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">' + diff + ' live</span>');
+            return '<tr class="border-t border-gray-100"><td class="py-1.5 pr-2 font-mono text-gray-800">' + k + '</td><td class="py-1.5 px-2 text-right">' + bCount + '</td><td class="py-1.5 px-2 text-right">' + lCount + '</td><td class="py-1.5 pl-2 text-right">' + badge + '</td></tr>';
+          }).join('');
+          const expLabel = parsed.exported_at ? String(parsed.exported_at).slice(0, 19).replace('T', ' ') : 'Unknown date';
+          out.classList.remove('hidden');
+          out.innerHTML =
+            '<div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900"><b>Valid Backup JSON</b> | Exported: ' + expLabel + '</div>' +
+            '<div class="overflow-x-auto"><table class="w-full text-[11px]"><thead><tr class="text-left text-gray-500"><th class="py-1 pr-2">Table</th><th class="py-1 px-2 text-right">Backup</th><th class="py-1 px-2 text-right">Live</th><th class="py-1 pl-2 text-right">Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+        } catch (err) {
+          out.classList.remove('hidden');
+          out.innerHTML = '<div class="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800">Could not parse JSON file.</div>';
+        }
+        ev.target.value = '';
+      };
+      reader.readAsText(file);
     });
   </script>
 

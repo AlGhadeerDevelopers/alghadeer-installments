@@ -118,6 +118,7 @@
   <div id="announcementBar" class="hidden bg-[#003ac5] text-white text-center text-[11px] sm:text-xs font-medium px-3 py-1.5"></div>
   <div id="campaignStrip" class="hidden bg-gray-900 text-white text-center text-[11px] sm:text-xs font-medium px-3 py-2 flex items-center justify-center gap-2 flex-wrap"></div>
   <div id="pauseBanner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 text-center text-xs font-semibold px-3 py-2"></div>
+  <div id="offlineBanner" class="hidden bg-gray-800 text-white text-center text-[11px] font-semibold px-3 py-1.5">You are offline. Browsing cached view; reconnect to place orders.</div>
   <header class="sticky top-0 z-40 bg-white border-b border-gray-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <a href="index.html" class="flex items-center gap-2.5 shrink-0">
@@ -2076,6 +2077,15 @@
         if (btn) btn.disabled = false;
       }
     });
+
+    (function () {
+      const ob = document.getElementById('offlineBanner');
+      if (!ob) return;
+      const syncNet = () => ob.classList.toggle('hidden', navigator.onLine !== false);
+      window.addEventListener('online', syncNet);
+      window.addEventListener('offline', syncNet);
+      syncNet();
+    })();
   </script>
 </body>
 </html>
