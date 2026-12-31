@@ -221,6 +221,22 @@
           </div>
         </div>
         <div id="myOrdersList" class="space-y-4"></div>
+        <div id="custSupportCard" class="mt-5 p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-gray-900">Support Helpdesk &amp; Service Requests</div>
+              <div class="text-[11px] text-gray-500">Ask about payment verification, delivery, warranty, or exchanges.</div>
+            </div>
+            <button id="refreshMyTicketsBtn" type="button" class="px-2.5 py-1 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Refresh</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="tkOrderId" type="text" placeholder="Order ID (optional)" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            <input id="tkSubject" type="text" placeholder="Subject (e.g. Receipt, Warranty, Delivery)" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+          </div>
+          <textarea id="tkMessage" rows="2" placeholder="Describe your question or issue..." class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg"></textarea>
+          <button id="submitTicketBtn" type="button" class="btn-primary px-4 py-1.5 rounded-lg font-semibold">Submit Support Ticket</button>
+          <div id="myTicketsList" class="space-y-2 text-[11px] text-gray-600">Click Refresh to view your support tickets.</div>
+        </div>
       </div>
 
       <!-- Tab: KYC Verification -->
@@ -1141,6 +1157,55 @@
       };
     }
     setTimeout(initReferralBox, 1000);
+
+    async function loadMyTickets() {
+      const box = document.getElementById('myTicketsList');
+      if (!box) return;
+      if (typeof currentUser === 'undefined' || !currentUser || !currentUser.id) {
+        box.textContent = 'Sign in to view your tickets.';
+        return;
+      }
+      box.textContent = 'Loading tickets...';
+      try {
+        const { data, error } = await sb.from('support_tickets').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+        if (error) throw error;
+        if (!data || !data.length) { box.textContent = 'No support tickets submitted yet.'; return; }
+        box.innerHTML = data.map((t) => `
+          <div class="p-2.5 rounded-lg bg-white border border-gray-200 space-y-1">
+            <div class="flex justify-between gap-2"><b>${AG.esc(t.subject)}</b><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${t.status === 'resolved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${AG.esc(t.status)}</span></div>
+            <div class="text-gray-600">${AG.esc(t.message)}</div>
+            ${t.admin_reply ? `<div class="p-2 rounded bg-blue-50 border border-blue-100 text-blue-900"><b>Support Reply:</b> ${AG.esc(t.admin_reply)}</div>` : ''}
+          </div>`).join('');
+      } catch (e) {
+        box.textContent = 'Support tickets are activating shortly. For urgent help, WhatsApp 0328-7892826.';
+      }
+    }
+    document.getElementById('refreshMyTicketsBtn')?.addEventListener('click', loadMyTickets);
+    document.getElementById('submitTicketBtn')?.addEventListener('click', async () => {
+      if (typeof currentUser === 'undefined' || !currentUser || !currentUser.id) {
+        AG.toast('Please sign in first', 'error'); return;
+      }
+      const subj = (document.getElementById('tkSubject')?.value || '').trim();
+      const msg = (document.getElementById('tkMessage')?.value || '').trim();
+      const oid = (document.getElementById('tkOrderId')?.value || '').trim();
+      if (subj.length < 3 || msg.length < 5) { AG.toast('Enter a clear subject and message', 'error'); return; }
+      const { error } = await sb.from('support_tickets').insert({
+        user_id: currentUser.id,
+        order_id: oid || null,
+        customer_name: (myKyc && myKyc.full_name) || currentUser.email || 'Customer',
+        customer_phone: (myKyc && myKyc.phone) || null,
+        subject: subj,
+        message: msg,
+        status: 'open'
+      });
+      if (error) { AG.toast(error.message || 'Could not submit ticket', 'error'); return; }
+      document.getElementById('tkSubject').value = '';
+      document.getElementById('tkMessage').value = '';
+      document.getElementById('tkOrderId').value = '';
+      AG.toast('Support ticket submitted!', 'success');
+      loadMyTickets();
+    });
+    setTimeout(loadMyTickets, 1400);
   </script>
 </body>
 </html>

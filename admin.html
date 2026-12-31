@@ -327,6 +327,16 @@
             </div>
             <div id="invTableBody" class="text-[11px] text-gray-500">Click Refresh Pool to load investor entries (requires supabase_part12_wave_l.sql).</div>
           </div>
+          <div id="supportQueuePanel" class="p-4 rounded-xl bg-gray-50/70 border border-gray-200 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold text-gray-900">After-Sales Support Tickets Queue</h3>
+                <p class="text-[11px] text-gray-500">Open tickets older than 24h are flagged with an SLA overdue badge.</p>
+              </div>
+              <button id="refreshTicketsBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Refresh Tickets</button>
+            </div>
+            <div id="supportQueueBody" class="text-[11px] text-gray-500">Click Refresh Tickets to load support queue (requires supabase_part13_wave_m.sql).</div>
+          </div>
           <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]" id="recBucketBar">
             <button type="button" data-rb="all" class="px-2.5 py-1 rounded-full border border-accent bg-blue-50 text-accent font-semibold">All Due / Overdue</button>
             <button type="button" data-rb="today" class="px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-700 font-semibold">Due Today</button>
@@ -3805,6 +3815,79 @@
       AG.toast('Investor entry saved!', 'success');
       loadInvestorPool();
     });
+
+    function printReplaceSlip(t) {
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;max-width:520px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:22px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:10px;margin-bottom:14px;">
+          <img src="assets/logo-full.png" alt="Logo" style="height:44px;" />
+          <div style="text-align:right;"><div style="font-weight:800;color:#003ac5;">RETURN / EXCHANGE SLIP</div><div>${AG.fmtDate(new Date())}</div></div>
+        </div>
+        <div style="line-height:1.8;">
+          <div><b>Customer:</b> ${AG.esc(t.customer_name || '-')} (${AG.esc(t.customer_phone || '-')})</div>
+          <div><b>Order ID:</b> ${AG.esc(t.order_id || '-')}</div>
+          <div><b>Subject:</b> ${AG.esc(t.subject)}</div>
+          <div><b>Details:</b> ${AG.esc(t.message)}</div>
+          <div><b>Resolution / Reply:</b> ${AG.esc(t.admin_reply || 'Pending')}</div>
+          <div><b>Status:</b> ${AG.esc(t.status)}</div>
+        </div>
+        <div style="margin-top:20px;padding-top:10px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;font-size:10px;color:#6b7280;">
+          <span>Al Ghadeer Installments | 0328-7892826</span>
+          <span>Sign &amp; Stamp: _______________</span>
+        </div>
+      </div>`;
+      printWithQrWait(area);
+    }
+
+    async function loadSupportQueue() {
+      const box = document.getElementById('supportQueueBody');
+      if (!box) return;
+      box.textContent = 'Loading tickets...';
+      try {
+        const { data, error } = await sb.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(60);
+        if (error) throw error;
+        if (!data || !data.length) { box.innerHTML = '<div class="p-3 rounded-lg bg-white border border-gray-200 text-gray-500">No support tickets yet.</div>'; return; }
+        const nowMs = Date.now();
+        box.innerHTML = `<div class="space-y-2">${data.map((t) => {
+          const hrs = (nowMs - new Date(t.created_at).getTime()) / 3600000;
+          const slaLate = t.status === 'open' && hrs >= 24;
+          return `<div class="p-3 rounded-lg bg-white border ${slaLate ? 'border-red-300' : 'border-gray-200'} space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-gray-900">${AG.esc(t.subject)} ${slaLate ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px]">24h SLA OVERDUE</span>' : ''}</div>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${t.status === 'resolved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${AG.esc(t.status)}</span>
+            </div>
+            <div class="text-gray-600">${AG.esc(t.message)}</div>
+            <div class="text-[10px] text-gray-500">${AG.esc(t.customer_name || '-')} | ${AG.esc(t.customer_phone || '-')} | Order: ${AG.esc(t.order_id || '-')} | ${AG.fmtDate(t.created_at)}</div>
+            ${t.admin_reply ? `<div class="p-2 rounded bg-blue-50 text-blue-900"><b>Reply:</b> ${AG.esc(t.admin_reply)}</div>` : ''}
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" data-tkreply="${AG.esc(t.id)}" class="text-accent font-semibold hover:underline">Reply</button>
+              ${t.status !== 'resolved' ? `<button type="button" data-tkres="${AG.esc(t.id)}" class="text-emerald-700 font-semibold hover:underline">Mark Resolved</button>` : ''}
+              <button type="button" data-tkslip="${AG.esc(t.id)}" class="text-gray-700 font-semibold hover:underline">Replace Slip</button>
+            </div>
+          </div>`;
+        }).join('')}</div>`;
+        box.querySelectorAll('[data-tkreply]').forEach((b) => b.addEventListener('click', async () => {
+          const t = data.find((x) => x.id === b.dataset.tkreply);
+          const rep = prompt('Write reply to customer:', (t && t.admin_reply) || '');
+          if (rep === null || !rep.trim()) return;
+          const { error: uerr } = await sb.from('support_tickets').update({ admin_reply: rep.trim(), status: 'in_progress' }).eq('id', b.dataset.tkreply);
+          if (uerr) { AG.toast(uerr.message, 'error'); return; }
+          AG.toast('Reply saved!', 'success'); loadSupportQueue();
+        }));
+        box.querySelectorAll('[data-tkres]').forEach((b) => b.addEventListener('click', async () => {
+          const { error: uerr } = await sb.from('support_tickets').update({ status: 'resolved' }).eq('id', b.dataset.tkres);
+          if (uerr) { AG.toast(uerr.message, 'error'); return; }
+          AG.toast('Ticket resolved!', 'success'); loadSupportQueue();
+        }));
+        box.querySelectorAll('[data-tkslip]').forEach((b) => b.addEventListener('click', () => {
+          const t = data.find((x) => x.id === b.dataset.tkslip);
+          if (t) printReplaceSlip(t);
+        }));
+      } catch (e) {
+        box.innerHTML = '<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">Run <code>supabase_part13_wave_m.sql</code> in Supabase to enable Support Tickets Queue.</div>';
+      }
+    }
+    document.getElementById('refreshTicketsBtn')?.addEventListener('click', loadSupportQueue);
   </script>
 
   <!-- Walk-In POS Modal (Wave F) -->
