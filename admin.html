@@ -241,6 +241,7 @@
             </select>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button id="openPosModalBtn" type="button" class="btn-primary px-3 py-1.5 text-xs font-semibold rounded-lg">+ Walk-In Sale (POS)</button>
             <button id="exportOrdersCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Export Orders CSV</button>
             <button id="exportScheduleCsvBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Export Recovery CSV</button>
           </div>
@@ -329,6 +330,7 @@
       <div id="atab-products" class="hidden card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-gray-900">Products Catalog</h2>
+          <button id="printTagsBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Print Price / QR Tags</button>
           <button id="addProductBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">+ Add Product</button>
         </div>
         <div class="overflow-x-auto">
@@ -349,6 +351,23 @@
             <button id="refreshWaitlistBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Refresh Waitlist</button>
           </div>
           <div id="waitlistQueueBody" class="text-xs text-gray-500">Click Refresh Waitlist to load customer requests (requires supabase_part5_wave_e.sql).</div>
+        </div>
+        <div id="warrantyClaimsPanel" class="mt-4 pt-4 border-t border-gray-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-gray-900">Warranty &amp; Service Claim Tracker</h3>
+              <p class="text-[11px] text-gray-500">Log and track repair or warranty claims by Order ID and IMEI/Serial.</p>
+            </div>
+            <button id="refreshWarrantyBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Refresh Claims</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+            <input id="wcOrderId" type="text" placeholder="Order ID" class="px-2.5 py-1.5 border border-gray-200 rounded-lg" />
+            <input id="wcProduct" type="text" placeholder="Product name" class="px-2.5 py-1.5 border border-gray-200 rounded-lg" />
+            <input id="wcImei" type="text" placeholder="IMEI / Serial (opt)" class="px-2.5 py-1.5 border border-gray-200 rounded-lg font-mono" />
+            <input id="wcIssue" type="text" placeholder="Issue summary" class="px-2.5 py-1.5 border border-gray-200 rounded-lg" />
+            <button id="addWarrantyBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">+ Log Claim</button>
+          </div>
+          <div id="warrantyClaimsBody" class="text-xs text-gray-500">Click Refresh Claims to load warranty records (requires supabase_part6_wave_f.sql).</div>
         </div>
       </div>
 
@@ -417,6 +436,17 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input id="setGa4Id" placeholder="Google Analytics ID (e.g. G-XXXXXXXXXX)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
                 <input id="setMetaPixelId" placeholder="Meta / FB Pixel ID (digits only)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2.5">
+              <div class="font-bold text-gray-800">Seasonal Campaign Strip (Wave F)</div>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="setCampActive" type="checkbox" class="accent-[var(--accent)]" />
+                <span class="font-semibold text-gray-700">Show seasonal campaign strip below header</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="setCampText" placeholder="e.g. Ramadan &amp; Eid Plans | Easy 6-12 Month Installments" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
+                <input id="setCampUrl" placeholder="Optional link (e.g. corporate.html or #catalog)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
               </div>
             </div>
 
@@ -1376,6 +1406,9 @@
       document.getElementById('socTt').value = soc.tiktok || '';
       document.getElementById('setAnnActive').checked = !!settings.announcement_active;
       document.getElementById('setAnnText').value = settings.announcement_text || '';
+      if (document.getElementById('setCampActive')) document.getElementById('setCampActive').checked = !!settings.campaign_active;
+      if (document.getElementById('setCampText')) document.getElementById('setCampText').value = settings.campaign_text || '';
+      if (document.getElementById('setCampUrl')) document.getElementById('setCampUrl').value = settings.campaign_cta_url || '';
       document.getElementById('setGa4Id').value = settings.ga4_id || '';
       document.getElementById('setMetaPixelId').value = settings.meta_pixel_id || '';
     }
@@ -1646,6 +1679,25 @@
           <button id="printStmtBtn" type="button" class="px-4 py-2 rounded-lg border border-accent text-accent bg-blue-50 hover:bg-blue-100 font-semibold">Khata Statement</button>
           <button id="printFileBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-800 bg-white hover:bg-gray-50 font-semibold">Print Full Order File</button>
         </div>
+        <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <div class="font-bold text-gray-900">Guarantor Verification Call Log</div>
+            <button id="refreshGuarBtn" type="button" class="text-[11px] font-semibold text-accent hover:underline">Refresh Logs</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="gName" type="text" placeholder="Guarantor name" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            <input id="gPhone" type="tel" placeholder="03XX-XXXXXXX" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            <select id="gOutcome" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg">
+              <option value="Confirmed">Confirmed</option>
+              <option value="No Answer">No Answer</option>
+              <option value="Callback Requested">Callback Requested</option>
+              <option value="Issue / Concern">Issue / Concern</option>
+            </select>
+            <button id="addGuarBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">Log Call</button>
+          </div>
+          <input id="gNote" type="text" placeholder="Short call note (optional)" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+          <div id="guarLogsBody" class="text-[11px] text-gray-500">Click Refresh Logs to view verification history.</div>
+        </div>
         <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-blue-900">Early Payoff / Settlement Calculator</span>
@@ -1815,6 +1867,46 @@
       document.getElementById('printWarnBtn').addEventListener('click', () => printOrderWarning(o, sch));
       document.getElementById('printStmtBtn').addEventListener('click', () => printOrderStatement(o, sch));
       document.getElementById('printFileBtn').addEventListener('click', () => printOrderFile(o, sch));
+      async function loadGuarLogs() {
+        const box = document.getElementById('guarLogsBody');
+        if (!box) return;
+        try {
+          const { data, error } = await sb.from('guarantor_call_logs').select('*').eq('order_id', o.id).order('created_at', { ascending: false }).limit(20);
+          if (error) throw error;
+          if (!data || !data.length) { box.textContent = 'No guarantor calls logged yet.'; return; }
+          box.innerHTML = data.map((g) => `<div class="p-2 rounded bg-white border border-gray-200 mb-1 flex flex-wrap justify-between items-center gap-2"><div><b>${AG.esc(g.guarantor_name)}</b> (${AG.esc(g.guarantor_phone)}) | <b>${AG.esc(g.outcome)}</b>${g.notes ? ' - ' + AG.esc(g.notes) : ''}</div><div class="flex items-center gap-2"><span class="text-gray-400">${AG.fmtDate(g.created_at)}</span><button type="button" data-gdel="${AG.esc(g.id)}" class="text-red-600 font-semibold hover:underline">Del</button></div></div>`).join('');
+          box.querySelectorAll('[data-gdel]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              const ok = await askConfirm('Delete Guarantor Call Log', 'Remove this verification call entry permanently?', 'Delete');
+              if (!ok) return;
+              const { error: derr } = await sb.from('guarantor_call_logs').delete().eq('id', b.dataset.gdel);
+              if (derr) { AG.toast(derr.message, 'error'); return; }
+              AG.toast('Call log deleted', 'success');
+              loadGuarLogs();
+            });
+          });
+        } catch (e) {
+          box.textContent = 'Run supabase_part6_wave_f.sql in Supabase to enable guarantor call logs.';
+        }
+      }
+      document.getElementById('refreshGuarBtn')?.addEventListener('click', loadGuarLogs);
+      loadGuarLogs();
+      document.getElementById('addGuarBtn')?.addEventListener('click', async () => {
+        const gn = (document.getElementById('gName')?.value || '').trim();
+        const gp = (document.getElementById('gPhone')?.value || '').trim();
+        const go = (document.getElementById('gOutcome')?.value || 'Confirmed');
+        const gnote = (document.getElementById('gNote')?.value || '').trim();
+        if (!gn || !gp) { AG.toast('Enter guarantor name and phone', 'error'); return; }
+        const { error } = await sb.from('guarantor_call_logs').insert({
+          order_id: o.id, guarantor_name: gn, guarantor_phone: gp, outcome: go, notes: gnote || null, called_by: (currentUser && currentUser.email) || 'staff'
+        });
+        if (error) { AG.toast(error.message, 'error'); return; }
+        document.getElementById('gName').value = '';
+        document.getElementById('gPhone').value = '';
+        document.getElementById('gNote').value = '';
+        AG.toast('Guarantor call logged', 'success');
+        loadGuarLogs();
+      });
 
       body.querySelectorAll('[data-resch]').forEach((b) => {
         b.addEventListener('click', async () => {
@@ -2293,7 +2385,10 @@
           announcement_active: document.getElementById('setAnnActive').checked,
           announcement_text: document.getElementById('setAnnText').value.trim(),
           ga4_id: document.getElementById('setGa4Id').value.trim(),
-          meta_pixel_id: document.getElementById('setMetaPixelId').value.trim()
+          meta_pixel_id: document.getElementById('setMetaPixelId').value.trim(),
+          campaign_active: !!(document.getElementById('setCampActive') && document.getElementById('setCampActive').checked),
+          campaign_text: (document.getElementById('setCampText') && document.getElementById('setCampText').value.trim()) || '',
+          campaign_cta_url: (document.getElementById('setCampUrl') && document.getElementById('setCampUrl').value.trim()) || ''
         };
         const { error } = await sb.from('store_settings').update(payload).eq('id', 1);
         if (error) throw error;
@@ -2823,6 +2918,347 @@
       }
     }
     document.getElementById('refreshWaitlistBtn')?.addEventListener('click', loadWaitlistQueue);
+
+    function printPriceTags() {
+      const list = (allProducts || []).filter((p) => p.is_active !== false).slice(0, 24);
+      if (!list.length) { AG.toast('No active products to print tags for', 'error'); return; }
+      const cards = list.map((p) => {
+        const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+        const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+        const plan = AG.calcPlan(p.price, adv, mk, 12);
+        const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=' + encodeURIComponent(AG.cfg.SITE_URL + '/?q=' + encodeURIComponent(p.name || ''));
+        return `<div style="border:1.5px solid #111827;border-radius:10px;padding:10px;display:flex;justify-content:space-between;gap:8px;break-inside:avoid;">
+          <div style="font-size:11px;line-height:1.35;">
+            <div style="font-size:9px;font-weight:700;color:#003ac5;text-transform:uppercase;">Al Ghadeer Installments</div>
+            <div style="font-weight:800;font-size:12px;margin:2px 0;">${AG.esc(p.name)}</div>
+            <div style="color:#4b5563;font-size:10px;">${AG.esc(p.brand || '')} ${p.condition && p.condition !== 'Brand New' ? '| ' + AG.esc(p.condition) : '| Brand New'}</div>
+            <div style="margin-top:4px;">Cash: <b>${AG.fmtPkr(p.price)}</b></div>
+            <div>Adv: <b>${AG.fmtPkr(plan.advanceAmt)}</b> | <b>${AG.fmtPkr(plan.monthly)}/mo</b> (12m)</div>
+          </div>
+          <img src="${qrUrl}" alt="QR" style="width:68px;height:68px;border:1px solid #e5e7eb;border-radius:4px;flex-shrink:0;" />
+        </div>`;
+      }).join('');
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;max-width:760px;margin:0 auto;">
+        <div style="font-weight:800;font-size:14px;margin-bottom:10px;">Showroom Price &amp; QR Hang-Tags (Cut Along Borders)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${cards}</div>
+      </div>`;
+      printWithQrWait(area);
+    }
+    document.getElementById('printTagsBtn')?.addEventListener('click', printPriceTags);
+
+    async function loadWarrantyClaims() {
+      const box = document.getElementById('warrantyClaimsBody');
+      if (!box) return;
+      box.textContent = 'Loading claims...';
+      try {
+        const { data, error } = await sb.from('warranty_claims').select('*').order('created_at', { ascending: false }).limit(50);
+        if (error) throw error;
+        if (!data || !data.length) {
+          box.innerHTML = '<div class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-gray-500">No warranty claims logged yet.</div>';
+          return;
+        }
+        box.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left text-xs">
+          <thead class="bg-gray-50 text-gray-600"><tr><th class="p-2">Order / Product</th><th class="p-2">Issue</th><th class="p-2">Status</th><th class="p-2 text-right">Update</th></tr></thead>
+          <tbody class="divide-y divide-gray-100">${data.map((c) => `<tr>
+            <td class="p-2"><b>${AG.esc(c.order_id)}</b><div class="text-[11px] text-gray-500">${AG.esc(c.product_name)}${c.imei_serial ? ' | ' + AG.esc(c.imei_serial) : ''}</div></td>
+            <td class="p-2">${AG.esc(c.issue_note)}</td>
+            <td class="p-2"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${c.status === 'resolved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (c.status === 'in_service' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200')}">${AG.esc(c.status)}</span></td>
+            <td class="p-2 text-right whitespace-nowrap space-x-2">
+              ${c.status === 'open' ? `<button type="button" data-wcst="in_service" data-wcid="${AG.esc(c.id)}" class="text-blue-700 font-semibold hover:underline">In Service</button>` : ''}
+              ${c.status !== 'resolved' ? `<button type="button" data-wcst="resolved" data-wcid="${AG.esc(c.id)}" class="text-emerald-700 font-semibold hover:underline">Resolve</button>` : ''}
+              <button type="button" data-wcprint="${AG.esc(c.id)}" class="text-gray-700 font-semibold hover:underline">Slip</button>
+              <button type="button" data-wcdel="${AG.esc(c.id)}" class="text-red-600 font-semibold hover:underline">Del</button>
+            </td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+        box.querySelectorAll('[data-wcid]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const upd = { status: b.dataset.wcst };
+            if (b.dataset.wcst === 'resolved') {
+              const rn = prompt('Resolution note (optional):', 'Repaired / Checked');
+              if (rn !== null && rn.trim()) upd.resolution_note = rn.trim();
+            }
+            const { error: uerr } = await sb.from('warranty_claims').update(upd).eq('id', b.dataset.wcid);
+            if (uerr) { AG.toast(uerr.message, 'error'); return; }
+            AG.toast('Claim updated', 'success');
+            loadWarrantyClaims();
+          });
+        });
+        box.querySelectorAll('[data-wcprint]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const c = data.find((x) => x.id === b.dataset.wcprint);
+            if (c) printWarrantySlip(c);
+          });
+        });
+        box.querySelectorAll('[data-wcdel]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const ok = await askConfirm('Delete Warranty Claim', 'Remove this warranty claim permanently?', 'Delete');
+            if (!ok) return;
+            const { error: derr } = await sb.from('warranty_claims').delete().eq('id', b.dataset.wcdel);
+            if (derr) { AG.toast(derr.message, 'error'); return; }
+            AG.toast('Claim deleted', 'success');
+            loadWarrantyClaims();
+          });
+        });
+      } catch (e) {
+        box.innerHTML = '<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">Warranty table not ready yet. Run <code>supabase_part6_wave_f.sql</code> in Supabase first.</div>';
+      }
+    }
+    document.getElementById('refreshWarrantyBtn')?.addEventListener('click', loadWarrantyClaims);
+    function printWarrantySlip(c) {
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;max-width:520px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:22px;font-size:12px;color:#111827;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:10px;margin-bottom:14px;">
+          <img src="assets/logo-full.png" alt="Logo" style="height:44px;" />
+          <div style="text-align:right;"><div style="font-weight:800;color:#003ac5;">SERVICE / WARRANTY SLIP</div><div>${AG.fmtDate(c.created_at)}</div></div>
+        </div>
+        <div style="line-height:1.8;">
+          <div><b>Order ID:</b> ${AG.esc(c.order_id)}</div>
+          <div><b>Product:</b> ${AG.esc(c.product_name)}</div>
+          <div><b>IMEI / Serial:</b> ${AG.esc(c.imei_serial || '-')}</div>
+          <div><b>Reported Issue:</b> ${AG.esc(c.issue_note)}</div>
+          <div><b>Status:</b> ${AG.esc(c.status)}</div>
+          ${c.resolution_note ? `<div><b>Resolution:</b> ${AG.esc(c.resolution_note)}</div>` : ''}
+        </div>
+        <div style="margin-top:18px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:10px;color:#6b7280;">Al Ghadeer Installments | Chowk Azam, Layyah | 0328-7892826</div>
+      </div>`;
+      printWithQrWait(area);
+    }
+
+    document.getElementById('addWarrantyBtn')?.addEventListener('click', async () => {
+      const oid = (document.getElementById('wcOrderId')?.value || '').trim();
+      const prod = (document.getElementById('wcProduct')?.value || '').trim();
+      const imei = (document.getElementById('wcImei')?.value || '').trim();
+      const issue = (document.getElementById('wcIssue')?.value || '').trim();
+      if (!oid || !prod || !issue) { AG.toast('Order ID, Product, and Issue are required', 'error'); return; }
+      const { error } = await sb.from('warranty_claims').insert({
+        order_id: oid, product_name: prod, imei_serial: imei || null, issue_note: issue, status: 'open'
+      });
+      if (error) { AG.toast(error.message, 'error'); return; }
+      ['wcOrderId', 'wcProduct', 'wcImei', 'wcIssue'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      AG.toast('Warranty claim logged', 'success');
+      loadWarrantyClaims();
+    });
+
+    function getPosCalc() {
+      const sel = document.getElementById('posProduct');
+      const pid = sel ? sel.value : '';
+      const p = (allProducts || []).find((x) => String(x.id) === String(pid));
+      if (!p) return null;
+      const tenure = Number(document.getElementById('posTenure')?.value || 0);
+      const price = Number(p.price || 0);
+      if (tenure === 0) {
+        return { p, tenure: 0, price, advance: price, monthly: 0, total: price };
+      }
+      const advPct = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+      const mkPct = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+      const customAdvRaw = document.getElementById('posAdvance')?.value;
+      const plan = AG.calcPlan(price, advPct, mkPct, tenure);
+      if (customAdvRaw !== '' && Number(customAdvRaw) >= 0) {
+        const advAmt = Math.min(price, Number(customAdvRaw));
+        const rem = Math.max(0, price - advAmt);
+        const mkAmt = Math.round(rem * (mkPct / 100));
+        const monthly = Math.round((rem + mkAmt) / tenure);
+        return { p, tenure, price, advance: advAmt, monthly, total: advAmt + (monthly * tenure) };
+      }
+      return { p, tenure, price, advance: plan.advanceAmt, monthly: plan.monthly, total: plan.totalPayable };
+    }
+    function updatePosSummary() {
+      const box = document.getElementById('posSummaryBox');
+      if (!box) return;
+      const calc = getPosCalc();
+      if (!calc) { box.textContent = 'Select a product to calculate.'; return; }
+      if (calc.tenure === 0) {
+        box.innerHTML = `<div><b>Cash Sale:</b> ${AG.fmtPkr(calc.price)} (Full Payment, Stock: ${Number(calc.p.stock ?? 0)})</div>`;
+      } else {
+        box.innerHTML = `<div class="flex flex-wrap justify-between gap-2"><span><b>Cash:</b> ${AG.fmtPkr(calc.price)}</span><span><b>Advance:</b> ${AG.fmtPkr(calc.advance)}</span><span class="text-accent font-bold">Monthly: ${AG.fmtPkr(calc.monthly)} x ${calc.tenure}m</span><span><b>Total:</b> ${AG.fmtPkr(calc.total)}</span></div>`;
+      }
+    }
+    function openPosModal() {
+      const sel = document.getElementById('posProduct');
+      if (!sel) return;
+      const avail = (allProducts || []).filter((p) => p.is_active !== false);
+      if (!avail.length) { AG.toast('Add products first before using Walk-In POS', 'error'); return; }
+      sel.innerHTML = avail.map((p) => `<option value="${AG.esc(p.id)}">${AG.esc(p.name)} - ${AG.fmtPkr(p.price)} (Stock: ${Number(p.stock ?? 0)})</option>`).join('');
+      document.getElementById('posAdvance').value = '';
+      document.getElementById('posModal').classList.remove('hidden');
+      updatePosSummary();
+    }
+    function closePosModal() {
+      document.getElementById('posModal')?.classList.add('hidden');
+    }
+    document.getElementById('openPosModalBtn')?.addEventListener('click', openPosModal);
+    document.getElementById('closePosModalBtn')?.addEventListener('click', closePosModal);
+    document.getElementById('cancelPosBtn')?.addEventListener('click', closePosModal);
+    ['posProduct', 'posTenure', 'posAdvance'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updatePosSummary);
+      document.getElementById(id)?.addEventListener('change', updatePosSummary);
+    });
+    document.getElementById('submitPosBtn')?.addEventListener('click', async () => {
+      const calc = getPosCalc();
+      if (!calc) return;
+      const cname = (document.getElementById('posCustName')?.value || '').trim();
+      const cphone = (document.getElementById('posCustPhone')?.value || '').trim();
+      const ccity = (document.getElementById('posCustCity')?.value || 'Chowk Azam').trim();
+      const branch = (document.getElementById('posBranch')?.value || 'Chowk Azam Main');
+      const addr = (document.getElementById('posAddress')?.value || 'Walk-In Showroom Sale').trim();
+      const imei = (document.getElementById('posImei')?.value || '').trim();
+      if (cname.length < 2 || cphone.length < 7) { AG.toast('Enter valid customer name and phone', 'error'); return; }
+      const ok = await askConfirm(
+        'Confirm Walk-In Sale',
+        `Save ${calc.tenure === 0 ? 'Cash Sale' : calc.tenure + '-mo Installment'} for ${cname} (${calc.p.name}) totaling ${AG.fmtPkr(calc.total)}?`,
+        'Save Sale'
+      );
+      if (!ok) return;
+      const btn = document.getElementById('submitPosBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const dt = new Date();
+        const ymd = dt.toISOString().slice(0, 10).replace(/-/g, '');
+        const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+        const orderId = `AG-POS-${ymd}-${rand}`;
+        const orderPayload = {
+          id: orderId,
+          customer_name: cname,
+          customer_phone: cphone,
+          city: ccity,
+          address: addr,
+          branch,
+          imei_serial: imei || null,
+          items: [{ product_id: String(calc.p.id), name: calc.p.name, qty: 1, price: calc.price }],
+          tenure_months: calc.tenure === 0 ? 1 : calc.tenure,
+          advance_amount: calc.advance,
+          monthly_amount: calc.monthly,
+          total_amount: calc.total,
+          delivery_fee: 0,
+          status: calc.tenure === 0 ? 'completed' : 'active',
+          tracking_stage: calc.tenure === 0 ? 'completed' : 'delivered'
+        };
+        const { error: oerr } = await sb.from('orders').insert(orderPayload);
+        if (oerr) throw oerr;
+        if (calc.tenure > 0) {
+          const rows = [];
+          for (let i = 1; i <= calc.tenure; i++) {
+            const due = new Date(dt.getFullYear(), dt.getMonth() + i, Math.min(dt.getDate(), 28));
+            rows.push({
+              order_id: orderId,
+              installment_no: i,
+              due_date: due.toISOString().slice(0, 10),
+              amount: calc.monthly,
+              status: 'pending'
+            });
+          }
+          await sb.from('installment_schedules').insert(rows);
+        }
+        const newStock = Math.max(0, Number(calc.p.stock || 0) - 1);
+        await sb.from('products').update({ stock: newStock }).eq('id', calc.p.id);
+        closePosModal();
+        ['posCustName', 'posCustPhone', 'posAddress', 'posImei', 'posAdvance'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+        AG.toast('Walk-In Sale saved! ID: ' + orderId, 'success');
+        await loadAll();
+        const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=' + encodeURIComponent(AG.cfg.SITE_URL + '/verify.html?ref=' + encodeURIComponent(orderId));
+        const area = document.getElementById('printArea');
+        area.innerHTML = `<div style="font-family:Inter,sans-serif;max-width:480px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:20px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:10px;margin-bottom:12px;">
+            <img src="assets/logo-full.png" alt="Logo" style="height:44px;" />
+            <div style="text-align:right;"><div style="font-weight:800;color:#003ac5;">POS RECEIPT</div><div><b>${AG.esc(orderId)}</b></div></div>
+          </div>
+          <div style="line-height:1.75;">
+            <div><b>Customer:</b> ${AG.esc(cname)} (${AG.esc(cphone)})</div>
+            <div><b>Branch:</b> ${AG.esc(branch)} | <b>Date:</b> ${AG.fmtDate(dt)}</div>
+            <div><b>Item:</b> ${AG.esc(calc.p.name)}${imei ? ' (' + AG.esc(imei) + ')' : ''}</div>
+            <div><b>Type:</b> ${calc.tenure === 0 ? 'Cash Sale (PAID)' : calc.tenure + ' Months Installment'}</div>
+            <div><b>Paid Now / Advance:</b> ${AG.fmtPkr(calc.advance)}</div>
+            ${calc.tenure > 0 ? `<div><b>Monthly:</b> ${AG.fmtPkr(calc.monthly)} x ${calc.tenure} mo</div>` : ''}
+            <div><b>Total:</b> ${AG.fmtPkr(calc.total)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:10px;color:#4b5563;">
+            <span>Al Ghadeer Installments | 0328-7892826<br/>Scan QR to verify online.</span>
+            <img src="${qrUrl}" alt="QR" style="width:76px;height:76px;border:1px solid #e5e7eb;border-radius:6px;" />
+          </div>
+        </div>`;
+        printWithQrWait(area);
+      } catch (e) {
+        AG.toast(e.message || 'POS save failed', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
   </script>
+
+  <!-- Walk-In POS Modal (Wave F) -->
+  <div id="posModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <h3 class="text-sm font-bold text-gray-900">Walk-In Counter Sale (POS)</h3>
+          <p class="text-[11px] text-gray-500">Quick showroom Cash or Installment sale with instant receipt.</p>
+        </div>
+        <button id="closePosModalBtn" type="button" class="px-2.5 py-1 text-xs font-semibold border border-gray-200 rounded-lg hover:bg-gray-50">Close</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Select Product</label>
+          <select id="posProduct" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Sale Type / Tenure</label>
+            <select id="posTenure" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white">
+              <option value="0">Cash Sale (Full Payment)</option>
+              <option value="3">3 Months Installment</option>
+              <option value="6" selected>6 Months Installment</option>
+              <option value="9">9 Months Installment</option>
+              <option value="12">12 Months Installment</option>
+              <option value="18">18 Months Installment</option>
+              <option value="24">24 Months Installment</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Advance / Paid Now (Rs.)</label>
+            <input id="posAdvance" type="number" min="0" placeholder="Auto" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+        </div>
+        <div id="posSummaryBox" class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Customer Name</label>
+            <input id="posCustName" type="text" placeholder="Full name" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Phone Number</label>
+            <input id="posCustPhone" type="tel" placeholder="03XX-XXXXXXX" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">City</label>
+            <input id="posCustCity" type="text" value="Chowk Azam" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Branch</label>
+            <select id="posBranch" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white">
+              <option value="Chowk Azam Main">Chowk Azam Main</option>
+              <option value="Layyah Branch">Layyah Branch</option>
+              <option value="Walk-In Counter">Walk-In Counter</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Address / Notes</label>
+            <input id="posAddress" type="text" placeholder="Street / area (optional)" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">IMEI / Serial # (optional)</label>
+            <input id="posImei" type="text" placeholder="e.g. 356938..." class="w-full px-3 py-2 border border-gray-200 rounded-lg font-mono" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+          <button id="cancelPosBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50">Cancel</button>
+          <button id="submitPosBtn" type="button" class="btn-primary px-5 py-2 rounded-lg font-semibold">Save Sale &amp; Print Receipt</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

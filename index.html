@@ -116,6 +116,7 @@
 
   <!-- Sticky Header (Zero Admin Links) -->
   <div id="announcementBar" class="hidden bg-[#003ac5] text-white text-center text-[11px] sm:text-xs font-medium px-3 py-1.5"></div>
+  <div id="campaignStrip" class="hidden bg-gray-900 text-white text-center text-[11px] sm:text-xs font-medium px-3 py-2 flex items-center justify-center gap-2 flex-wrap"></div>
   <header class="sticky top-0 z-40 bg-white border-b border-gray-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <a href="index.html" class="flex items-center gap-2.5 shrink-0">
@@ -374,6 +375,7 @@
           <li><button type="button" data-policy="refund" class="hover:text-gray-900 hover:underline">Refund &amp; Returns Policy</button></li>
           <li><a href="faq.html" class="hover:text-gray-900 hover:underline">FAQs &amp; Installment Rules (EN/UR)</a></li>
           <li><a href="verify.html" class="hover:text-gray-900 hover:underline">Verify Order / Receipt (QR Check)</a></li>
+          <li><a href="corporate.html" class="hover:text-gray-900 hover:underline">Corporate &amp; Salary Plans</a></li>
           <li><a href="privacy.html" class="hover:text-gray-900 hover:underline">Privacy &amp; CNIC Policy</a> · <button id="openTradeInFooterBtn" type="button" class="hover:text-accent underline-offset-2 hover:underline">Sell / Exchange</button></li>
         </ul>
       </div>
@@ -1850,6 +1852,16 @@
           bar.classList.remove('hidden');
         } else {
           bar.classList.add('hidden');
+        }
+      }
+      const camp = document.getElementById('campaignStrip');
+      if (camp) {
+        if (settings.campaign_active && settings.campaign_text) {
+          const safeUrl = settings.campaign_cta_url ? String(settings.campaign_cta_url).trim() : '';
+          camp.innerHTML = `<span>${AG.esc(settings.campaign_text)}</span>` + (safeUrl ? `<a href="${AG.esc(safeUrl)}" class="underline font-semibold hover:text-blue-200">View Details</a>` : '');
+          camp.classList.remove('hidden');
+        } else {
+          camp.classList.add('hidden');
         }
       }
       const bSel = document.getElementById('brandSelect');
