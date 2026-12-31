@@ -113,6 +113,7 @@
         <button type="button" data-atab="kyc" class="px-4 py-2 text-xs font-semibold rounded-lg btn-primary shrink-0">KYC Verification</button>
         <button type="button" data-atab="orders" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Orders &amp; Ledger</button>
         <button type="button" data-atab="recovery" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Recovery &amp; Backup</button>
+        <button id="openCmdPaletteBtn" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-gray-900 text-white shrink-0 hover:bg-gray-800">Search (Ctrl+K)</button>
         <button type="button" data-atab="proofs" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Payment Proofs</button>
         <button type="button" data-atab="customers" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Customers</button>
         <button type="button" data-atab="products" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Products</button>
@@ -225,6 +226,12 @@
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-sm font-bold text-gray-900">Orders &amp; Monthly Recovery Ledger</h2>
             <input id="ordSearchInput" type="search" placeholder="Search customer, phone, item..." class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg ring-accent" />
+            <div class="flex flex-wrap gap-1 text-[11px]" id="pinnedOrdViews">
+              <button type="button" data-pov="pending" class="px-2 py-1 rounded border border-amber-200 bg-amber-50 text-amber-800 font-semibold">Pending</button>
+              <button type="button" data-pov="overdue" class="px-2 py-1 rounded border border-red-200 bg-red-50 text-red-700 font-semibold">Overdue</button>
+              <button type="button" data-pov="completed" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold">Completed</button>
+              <button type="button" data-pov="all" class="px-2 py-1 rounded border border-gray-200 bg-white text-gray-700 font-semibold">All</button>
+            </div>
             <select id="ordStatusFilter" class="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg bg-white ring-accent">
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -4169,7 +4176,77 @@
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
       AG.toast('Audit Trail CSV exported!', 'success');
     });
+
+    // Pinned Quick Views for Orders
+    document.querySelectorAll('[data-pov]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sel = document.getElementById('ordStatusFilter');
+        if (sel) { sel.value = btn.dataset.pov; renderOrdersTable(); }
+      });
+    });
+
+    // Global Command Search (Ctrl+K)
+    function openCmdPalette() {
+      const m = document.getElementById('cmdPaletteModal');
+      const inp = document.getElementById('cmdSearchInput');
+      if (!m || !inp) return;
+      m.classList.remove('hidden');
+      inp.value = '';
+      renderCmdResults('');
+      setTimeout(() => inp.focus(), 30);
+    }
+    function closeCmdPalette() {
+      document.getElementById('cmdPaletteModal')?.classList.add('hidden');
+    }
+    function renderCmdResults(rawQ) {
+      const box = document.getElementById('cmdResults');
+      if (!box) return;
+      const q = String(rawQ || '').trim().toLowerCase();
+      const items = [];
+      const actions = [
+        { label: 'New Walk-In Sale (POS)', sub: 'Open Showroom POS modal', run: () => openPosModal() },
+        { label: 'Print Collector Route Sheet', sub: 'Today due & overdue list', run: () => printRouteSheet() },
+        { label: 'Download Full JSON Backup', sub: 'Export all records', run: () => document.getElementById('fullBackupBtn')?.click() },
+        { label: 'Accountant / FBR CSV Export', sub: 'Income & expenses CSV', run: () => document.getElementById('exportAccountantCsvBtn')?.click() },
+        { label: 'Bulk Price / Markup Update', sub: 'Batch adjust active products', run: () => document.getElementById('openBulkPriceBtn')?.click() },
+        { label: 'Open Live Storefront', sub: 'Open index.html in new tab', run: () => window.open('index.html', '_blank', 'noopener') }
+      ];
+      actions.filter((a) => !q || `${a.label} ${a.sub}`.toLowerCase().includes(q)).forEach((a) => items.push({ badge: 'ACTION', ...a }));
+      (allOrders || []).filter((o) => !q || `${o.id} ${o.customer_name || ''} ${o.customer_phone || ''} ${o.city || ''}`.toLowerCase().includes(q)).slice(0, 6).forEach((o) => {
+        items.push({ badge: 'ORDER', label: `${o.customer_name} (${o.id})`, sub: `${o.city || ''} | ${AG.fmtPkr(o.total_amount)} | ${o.status}`, run: () => openOrderModal(o.id) });
+      });
+      (allProducts || []).filter((p) => !q || `${p.name || ''} ${p.brand || ''} ${p.category || ''}`.toLowerCase().includes(q)).slice(0, 6).forEach((p) => {
+        items.push({ badge: 'PRODUCT', label: p.name, sub: `${AG.fmtPkr(p.price)} | Stock: ${Number(p.stock ?? 0)}`, run: () => openProdModal(p) });
+      });
+      if (!items.length) { box.innerHTML = '<div class="p-4 text-center text-gray-500">No matches found.</div>'; return; }
+      box.innerHTML = items.map((it, i) => `<button type="button" data-cmdi="${i}" class="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-gray-900 truncate">${AG.esc(it.label)}</div><div class="text-[10px] text-gray-500 truncate">${AG.esc(it.sub)}</div></div><span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">${it.badge}</span></button>`).join('');
+      box.querySelectorAll('[data-cmdi]').forEach((b) => {
+        b.addEventListener('click', () => {
+          closeCmdPalette();
+          items[Number(b.dataset.cmdi)].run();
+        });
+      });
+    }
+    document.getElementById('openCmdPaletteBtn')?.addEventListener('click', openCmdPalette);
+    document.getElementById('closeCmdBtn')?.addEventListener('click', closeCmdPalette);
+    document.getElementById('cmdPaletteModal')?.addEventListener('click', (e) => { if (e.target.id === 'cmdPaletteModal') closeCmdPalette(); });
+    document.getElementById('cmdSearchInput')?.addEventListener('input', (e) => renderCmdResults(e.target.value));
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+      else if (e.key === 'Escape') closeCmdPalette();
+    });
   </script>
+
+  <!-- Global Command Search Modal (Wave R: Ctrl+K) -->
+  <div id="cmdPaletteModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-start justify-center pt-16 p-3">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl overflow-hidden">
+      <div class="p-3 border-b border-gray-100 flex items-center gap-2">
+        <input id="cmdSearchInput" type="search" placeholder="Search orders, customers, phones, products, or actions..." autocomplete="off" class="flex-1 text-sm px-2 py-1.5 focus:outline-none" />
+        <button id="closeCmdBtn" type="button" class="text-[11px] font-semibold px-2 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50">Esc</button>
+      </div>
+      <div id="cmdResults" class="max-h-80 overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
 
   <!-- Walk-In POS Modal (Wave F) -->
   <div id="posModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-5">
