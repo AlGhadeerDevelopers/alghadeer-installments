@@ -154,6 +154,7 @@
         <button type="button" data-atab="blacklist" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Blacklist</button>
         <button type="button" data-atab="profit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Expenses &amp; Profit</button>
         <button type="button" data-atab="audit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Audit Log</button>
+        <button type="button" data-atab="team" class="px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 shrink-0">Team &amp; Access</button>
       </div>
 
       <!-- TAB: Expenses & Profit Tracker -->
@@ -773,6 +774,97 @@
           <tbody id="auditTableBody" class="divide-y divide-gray-100"></tbody>
         </table>
       </div>
+
+      <!-- TAB: Team & Access (Granular RBAC - Part 23) -->
+      <div id="atab-team" class="hidden space-y-5">
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-gray-900">Team &amp; Access Manager (Real DB RBAC)</h2>
+              <p class="text-[11px] text-gray-500">Promote registered users to Staff, assign branch &amp; exact module permissions. Enforced in Supabase RLS &amp; Admin Console. Owner-only.</p>
+            </div>
+            <button id="teamRefreshBtn" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-gray-300 bg-white hover:bg-gray-50">Refresh Team</button>
+          </div>
+
+          <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/70 space-y-3 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-semibold text-gray-700 mb-1">Registered User Email (ask them to sign up on account.html first)</label>
+                <div class="flex gap-2">
+                  <input id="teamSearchEmail" type="email" placeholder="staff@gmail.com" class="flex-1 px-3 py-2 border border-gray-200 rounded-lg bg-white ring-accent" />
+                  <button id="teamLookupBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-100">Lookup</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-700 mb-1">Assigned Branch</label>
+                <select id="teamBranchSel" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white ring-accent">
+                  <option value="All Branches">All Branches</option>
+                  <option value="Chowk Azam Main">Chowk Azam Main</option>
+                  <option value="Layyah Branch">Layyah Branch</option>
+                  <option value="Online / Delivery">Online / Delivery</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="teamTargetInfo" class="hidden p-2.5 rounded-lg border text-[11px]"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-700 mb-1">Role Title</label>
+                <input id="teamTitleInput" type="text" placeholder="e.g. Recovery Officer" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white ring-accent" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-700 mb-1">Quick Role Presets</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-tpreset="recovery" class="px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-[11px] font-semibold">Recovery Officer</button>
+                  <button type="button" data-tpreset="sales" class="px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-[11px] font-semibold">Sales / POS</button>
+                  <button type="button" data-tpreset="accountant" class="px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-[11px] font-semibold">Accountant</button>
+                  <button type="button" data-tpreset="manager" class="px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-[11px] font-semibold">Branch Manager</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-semibold text-gray-700 mb-1.5">Allowed Modules / Permissions</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-[11px]">
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="kyc" class="rounded" /> KYC Verification</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="orders" class="rounded" /> Orders &amp; Ledger</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="recovery" class="rounded" /> Recovery Queue</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="proofs" class="rounded" /> Payment Proofs</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="customers" class="rounded" /> Customers</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="products" class="rounded" /> Products / Stock</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="profit" class="rounded" /> Expenses &amp; Profit</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="reviews" class="rounded" /> Reviews</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="blacklist" class="rounded" /> Blacklist</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="settings" class="rounded" /> Store Settings</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="audit" class="rounded" /> Audit Log</label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-gray-200 cursor-pointer"><input type="checkbox" data-tperm="backup" class="rounded" /> Full JSON Backup</label>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button id="teamSaveBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Save Staff Access</button>
+              <button id="teamRevokeBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold border border-red-300 text-red-700 bg-white hover:bg-red-50">Revoke to Customer</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-5 overflow-x-auto">
+          <h3 class="text-sm font-bold text-gray-900 mb-3">Active Admin &amp; Staff Accounts</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="p-2.5">Name / Email</th>
+                <th class="p-2.5">Role / Title</th>
+                <th class="p-2.5">Branch</th>
+                <th class="p-2.5">Permissions</th>
+                <th class="p-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="teamTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -974,7 +1066,7 @@
     let editingCategories = [];
 
     function switchTab(tab) {
-      ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'reviews', 'blacklist', 'profit', 'audit'].forEach((t) => {
+      ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'reviews', 'blacklist', 'profit', 'audit', 'team'].forEach((t) => {
         document.getElementById('atab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('[data-atab]').forEach((b) => {
@@ -2547,14 +2639,27 @@
       }
       currentRole = prof.role;
       const isStaff = currentRole === 'staff';
-      document.getElementById('roleBadge').classList.toggle('hidden', !isStaff);
-      // Hide owner-only tabs & full backup button for limited Staff role
-      ['customers', 'products', 'settings', 'reviews', 'blacklist', 'audit'].forEach((t) => {
+      const rawPerms = (prof && prof.staff_permissions && typeof prof.staff_permissions === 'object') ? prof.staff_permissions : {};
+      const hasCustomPerms = Object.keys(rawPerms).length > 0;
+      const effectivePerms = hasCustomPerms ? rawPerms : { kyc: true, orders: true, recovery: true, proofs: true };
+      window.currentStaffPerms = isStaff ? effectivePerms : null;
+      window.currentStaffBranch = isStaff ? (prof.assigned_branch || 'All Branches') : 'All Branches';
+      const badgeEl = document.getElementById('roleBadge');
+      if (badgeEl) {
+        badgeEl.textContent = isStaff ? (prof.staff_title || 'Staff (Limited)') : 'Owner / Admin';
+        badgeEl.classList.toggle('hidden', !isStaff);
+      }
+      const allTabs = ['kyc', 'orders', 'recovery', 'proofs', 'customers', 'products', 'settings', 'reviews', 'blacklist', 'profit', 'audit', 'team'];
+      let firstAllowed = null;
+      allTabs.forEach((t) => {
+        const allowed = !isStaff || (t !== 'team' && Boolean(effectivePerms[t]));
         const btn = document.querySelector(`[data-atab="${t}"]`);
-        if (btn) btn.classList.toggle('hidden', isStaff);
+        if (btn) btn.classList.toggle('hidden', !allowed);
+        if (allowed && !firstAllowed) firstAllowed = t;
       });
       const fbBtn = document.getElementById('fullBackupBtn');
-      if (fbBtn) fbBtn.classList.toggle('hidden', isStaff);
+      if (fbBtn) fbBtn.classList.toggle('hidden', isStaff && !effectivePerms.backup);
+      if (isStaff && firstAllowed && !effectivePerms.kyc) switchTab(firstAllowed);
       document.getElementById('adminLoginSection').classList.add('hidden');
       document.getElementById('adminAppSection').classList.remove('hidden');
       document.getElementById('adminSignOutBtn').classList.remove('hidden');
@@ -4549,6 +4654,164 @@
       };
       reader.readAsText(file);
     });
+
+    // Part 23: Real Team & Access Manager (DB-backed RBAC via set_staff_access RPC)
+    const TEAM_PRESETS = {
+      recovery: { title: 'Recovery Officer', perms: { orders: true, recovery: true, proofs: true } },
+      sales: { title: 'Sales / POS', perms: { kyc: true, orders: true, proofs: true, customers: true, products: true } },
+      accountant: { title: 'Accountant', perms: { orders: true, proofs: true, profit: true, audit: true, backup: true } },
+      manager: { title: 'Branch Manager', perms: { kyc: true, orders: true, recovery: true, proofs: true, customers: true, products: true, profit: true, reviews: true, blacklist: true } }
+    };
+    const TEAM_PERM_LABELS = {
+      kyc: 'KYC', orders: 'Orders', recovery: 'Recovery', proofs: 'Proofs',
+      customers: 'Customers', products: 'Products', profit: 'Profit', reviews: 'Reviews',
+      blacklist: 'Blacklist', settings: 'Settings', audit: 'Audit', backup: 'Backup'
+    };
+
+    function setTeamFormPerms(permsObj) {
+      const p = permsObj && typeof permsObj === 'object' ? permsObj : {};
+      document.querySelectorAll('[data-tperm]').forEach((cb) => {
+        cb.checked = Boolean(p[cb.dataset.tperm]);
+      });
+    }
+
+    function readTeamFormPerms() {
+      const out = {};
+      document.querySelectorAll('[data-tperm]').forEach((cb) => {
+        if (cb.checked) out[cb.dataset.tperm] = true;
+      });
+      return out;
+    }
+
+    function renderTeamTable() {
+      const tbody = document.getElementById('teamTableBody');
+      if (!tbody) return;
+      const list = (Array.isArray(allProfiles) ? allProfiles : []).filter((u) => u.role === 'admin' || u.role === 'staff');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-400">No admin or staff accounts found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((u) => {
+        const isOwner = u.role === 'admin';
+        const perms = u.staff_permissions && typeof u.staff_permissions === 'object' ? u.staff_permissions : {};
+        const permKeys = isOwner ? ['All Modules'] : Object.keys(perms).filter((k) => perms[k]).map((k) => TEAM_PERM_LABELS[k] || k);
+        const chips = permKeys.length
+          ? permKeys.map((lbl) => '<span class="px-1.5 py-0.5 rounded bg-gray-100 border border-gray-200 text-[10px] font-semibold text-gray-700">' + AG.esc(lbl) + '</span>').join(' ')
+          : '<span class="text-[10px] text-amber-700">Default limited</span>';
+        const actions = isOwner
+          ? '<span class="text-[10px] font-semibold text-gray-400">Protected</span>'
+          : '<div class="flex justify-end gap-1.5">' +
+              '<button type="button" data-tedit="' + AG.esc(u.email || '') + '" class="px-2.5 py-1 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-[11px] font-semibold">Edit</button>' +
+              '<button type="button" data-trevoke="' + AG.esc(u.email || '') + '" class="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 bg-red-50 hover:bg-red-100 text-[11px] font-semibold">Revoke</button>' +
+            '</div>';
+        return '<tr class="hover:bg-gray-50">' +
+          '<td class="p-2.5"><div class="font-semibold text-gray-900">' + AG.esc(u.full_name || 'N/A') + '</div><div class="text-[11px] text-gray-500">' + AG.esc(u.email || '') + '</div></td>' +
+          '<td class="p-2.5">' + (isOwner ? '<span class="badge badge-review">Owner / Admin</span>' : '<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-semibold">' + AG.esc(u.staff_title || 'Staff') + '</span>') + '</td>' +
+          '<td class="p-2.5 text-[11px] text-gray-700">' + AG.esc(isOwner ? 'All Branches' : (u.assigned_branch || 'All Branches')) + '</td>' +
+          '<td class="p-2.5"><div class="flex flex-wrap gap-1">' + chips + '</div></td>' +
+          '<td class="p-2.5 text-right">' + actions + '</td>' +
+        '</tr>';
+      }).join('');
+
+      tbody.querySelectorAll('[data-tedit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const email = btn.dataset.tedit;
+          const inp = document.getElementById('teamSearchEmail');
+          if (inp) inp.value = email;
+          lookupTeamUser(email);
+        });
+      });
+      tbody.querySelectorAll('[data-trevoke]').forEach((btn) => {
+        btn.addEventListener('click', () => revokeTeamUser(btn.dataset.trevoke));
+      });
+    }
+
+    function lookupTeamUser(rawEmail) {
+      const email = String(rawEmail ?? (document.getElementById('teamSearchEmail')?.value || '')).trim().toLowerCase();
+      const info = document.getElementById('teamTargetInfo');
+      if (!info) return;
+      if (!email) { info.classList.add('hidden'); return; }
+      const match = (Array.isArray(allProfiles) ? allProfiles : []).find((u) => String(u.email || '').toLowerCase() === email);
+      info.classList.remove('hidden');
+      if (!match) {
+        info.className = 'p-2.5 rounded-lg border text-[11px] bg-amber-50 border-amber-200 text-amber-900';
+        info.innerHTML = 'No registered account found for <b>' + AG.esc(email) + '</b>. Ask them to sign up on account.html first.';
+        return;
+      }
+      info.className = 'p-2.5 rounded-lg border text-[11px] bg-emerald-50 border-emerald-200 text-emerald-900';
+      info.innerHTML = 'Found: <b>' + AG.esc(match.full_name || 'N/A') + '</b> (' + AG.esc(match.email) + ') | Current Role: <b>' + AG.esc(match.role || 'customer') + '</b>';
+      const titleInp = document.getElementById('teamTitleInput');
+      const brSel = document.getElementById('teamBranchSel');
+      if (titleInp) titleInp.value = match.staff_title || (match.role === 'staff' ? 'Staff' : '');
+      if (brSel) brSel.value = match.assigned_branch || 'All Branches';
+      setTeamFormPerms(match.staff_permissions && Object.keys(match.staff_permissions).length ? match.staff_permissions : (match.role === 'staff' ? { kyc: true, orders: true, recovery: true, proofs: true } : {}));
+    }
+
+    async function revokeTeamUser(email) {
+      if (!email) return;
+      const ok = typeof askConfirm === 'function'
+        ? await askConfirm('Revoke Staff Access', 'Demote ' + email + ' back to normal customer account?', 'Revoke Access')
+        : confirm('Revoke staff access for ' + email + '?');
+      if (!ok) return;
+      const { error } = await sb.rpc('set_staff_access', {
+        p_email: email,
+        p_role: 'customer',
+        p_title: null,
+        p_branch: 'All Branches',
+        p_permissions: {}
+      });
+      if (error) { AG.toast(error.message || 'Could not revoke access', 'error'); return; }
+      AG.toast('Staff access revoked for ' + email, 'success');
+      if (typeof loadAll === 'function') await loadAll();
+      renderTeamTable();
+    }
+
+    document.querySelectorAll('[data-tpreset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = TEAM_PRESETS[btn.dataset.tpreset];
+        if (!preset) return;
+        const titleInp = document.getElementById('teamTitleInput');
+        if (titleInp) titleInp.value = preset.title;
+        setTeamFormPerms(preset.perms);
+        AG.toast('Loaded preset: ' + preset.title, 'info');
+      });
+    });
+
+    document.getElementById('teamLookupBtn')?.addEventListener('click', () => lookupTeamUser());
+    document.getElementById('teamRefreshBtn')?.addEventListener('click', async () => {
+      if (typeof loadAll === 'function') await loadAll();
+      renderTeamTable();
+      AG.toast('Team list refreshed', 'success');
+    });
+
+    document.getElementById('teamSaveBtn')?.addEventListener('click', async () => {
+      const email = String(document.getElementById('teamSearchEmail')?.value || '').trim().toLowerCase();
+      const title = String(document.getElementById('teamTitleInput')?.value || 'Staff').trim();
+      const branch = String(document.getElementById('teamBranchSel')?.value || 'All Branches');
+      const perms = readTeamFormPerms();
+      if (!email) { AG.toast('Enter a registered user email first.', 'error'); return; }
+      if (!Object.keys(perms).length) { AG.toast('Select at least one permission checkbox.', 'error'); return; }
+      const { error } = await sb.rpc('set_staff_access', {
+        p_email: email,
+        p_role: 'staff',
+        p_title: title,
+        p_branch: branch,
+        p_permissions: perms
+      });
+      if (error) { AG.toast(error.message || 'Could not save staff access. Run supabase_part23_team_rbac.sql first.', 'error'); return; }
+      AG.toast('Saved staff access for ' + email, 'success');
+      if (typeof loadAll === 'function') await loadAll();
+      renderTeamTable();
+    });
+
+    document.getElementById('teamRevokeBtn')?.addEventListener('click', () => {
+      const email = String(document.getElementById('teamSearchEmail')?.value || '').trim().toLowerCase();
+      if (!email) { AG.toast('Enter an email to revoke.', 'error'); return; }
+      revokeTeamUser(email);
+    });
+
+    setTimeout(renderTeamTable, 1600);
+    setTimeout(renderTeamTable, 3800);
   </script>
 
   <!-- Idle Auto-Lock Overlay (Wave V) -->
