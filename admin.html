@@ -284,6 +284,14 @@
             </div>
             <button id="fullBackupBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Download Full JSON Backup</button>
           </div>
+          <div id="backupReminderBar" class="p-2.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 bg-gray-50 border-gray-200 text-gray-700"></div>
+          <div id="staffPerfCard" class="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-gray-900">Staff Collection &amp; Branch Summary</div>
+              <button id="refreshPerfBtn" type="button" class="text-[11px] font-semibold text-accent hover:underline">Refresh Report</button>
+            </div>
+            <div id="staffPerfBody" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-gray-600">Loading...</div>
+          </div>
           <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]" id="recBucketBar">
             <button type="button" data-rb="all" class="px-2.5 py-1 rounded-full border border-accent bg-blue-50 text-accent font-semibold">All Due / Overdue</button>
             <button type="button" data-rb="today" class="px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-700 font-semibold">Due Today</button>
@@ -1678,6 +1686,7 @@
           <button id="printWarnBtn" type="button" class="px-4 py-2 rounded-lg border border-red-600 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Warning Notice</button>
           <button id="printStmtBtn" type="button" class="px-4 py-2 rounded-lg border border-accent text-accent bg-blue-50 hover:bg-blue-100 font-semibold">Khata Statement</button>
           <button id="printFileBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-800 bg-white hover:bg-gray-50 font-semibold">Print Full Order File</button>
+          <button id="printLegalPackBtn" type="button" class="px-4 py-2 rounded-lg border border-red-300 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Legal Recovery Pack</button>
         </div>
         <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2 text-xs">
           <div class="flex items-center justify-between">
@@ -1867,6 +1876,7 @@
       document.getElementById('printWarnBtn').addEventListener('click', () => printOrderWarning(o, sch));
       document.getElementById('printStmtBtn').addEventListener('click', () => printOrderStatement(o, sch));
       document.getElementById('printFileBtn').addEventListener('click', () => printOrderFile(o, sch));
+      document.getElementById('printLegalPackBtn')?.addEventListener('click', () => printLegalPack(o, sch));
       async function loadGuarLogs() {
         const box = document.getElementById('guarLogsBody');
         if (!box) return;
@@ -2507,7 +2517,7 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      AG.toast('Full backup downloaded!', 'success');
+      try { localStorage.setItem('ag_last_backup_at', new Date().toISOString()); } catch (e) {} if (typeof renderBackupReminder === 'function') renderBackupReminder(); AG.toast('Full backup downloaded!', 'success');
     });
 
     // CSV Exports
@@ -3105,10 +3115,13 @@
       const addr = (document.getElementById('posAddress')?.value || 'Walk-In Showroom Sale').trim();
       const imei = (document.getElementById('posImei')?.value || '').trim();
       if (cname.length < 2 || cphone.length < 7) { AG.toast('Enter valid customer name and phone', 'error'); return; }
+      const normPhone = cphone.replace(/\D/g, '').slice(-10);
+      const dupOrder = normPhone.length >= 9 ? allOrders.find((x) => String(x.customer_phone || '').replace(/\D/g, '').slice(-10) === normPhone && (x.status === 'active' || x.status === 'pending')) : null;
+      const dupWarn = dupOrder ? `\n\nWARNING: This phone already has an active/pending order (${dupOrder.id}). Continue only if intentional.` : '';
       const ok = await askConfirm(
-        'Confirm Walk-In Sale',
-        `Save ${calc.tenure === 0 ? 'Cash Sale' : calc.tenure + '-mo Installment'} for ${cname} (${calc.p.name}) totaling ${AG.fmtPkr(calc.total)}?`,
-        'Save Sale'
+        dupOrder ? 'Duplicate Order Check' : 'Confirm Walk-In Sale',
+        `Save ${calc.tenure === 0 ? 'Cash Sale' : calc.tenure + '-mo Installment'} for ${cname} (${calc.p.name}) totaling ${AG.fmtPkr(calc.total)}?${dupWarn}`,
+        dupOrder ? 'Save Anyway' : 'Save Sale'
       );
       if (!ok) return;
       const btn = document.getElementById('submitPosBtn');
@@ -3185,6 +3198,99 @@
         if (btn) btn.disabled = false;
       }
     });
+
+    function printLegalPack(o, sch) {
+      const dueRows = (sch || []).filter((s) => s.status !== 'paid');
+      const dueTotal = dueRows.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const items = Array.isArray(o.items) ? o.items.map((i) => i.name).join(', ') : '';
+      const qrData = `${AG.cfg.SITE_URL}/verify.html?ref=${encodeURIComponent(o.id)}`;
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=' + encodeURIComponent(qrData);
+      const tblRows = dueRows.map((s) => `<tr><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;">#${s.installment_no}</td><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;">${AG.fmtDate(s.due_date)}</td><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;text-align:right;">${AG.fmtPkr(s.amount)}</td><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;">${AG.isOverdue(s) ? 'OVERDUE' : 'PENDING'}</td></tr>`).join('');
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;color:#111827;max-width:740px;margin:0 auto;border:1px solid #9ca3af;border-radius:10px;padding:26px;font-size:12px;line-height:1.55;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #991b1b;padding-bottom:12px;margin-bottom:16px;">
+          <img src="assets/logo-full.png" alt="Logo" style="height:48px;" />
+          <div style="text-align:right;font-size:11px;">
+            <div style="font-weight:800;font-size:15px;color:#991b1b;">FORMAL FINAL NOTICE &amp; RECOVERY PACK</div>
+            <div><b>Ref:</b> ${AG.esc(o.id)} | <b>Date:</b> ${AG.fmtDate(new Date())}</div>
+            <div>SECP CUIN: 0368510 | FBR NTN: K718254</div>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div><b>To (Customer):</b> ${AG.esc(o.customer_name)} | <b>Phone:</b> ${AG.esc(o.customer_phone)}</div>
+          <div><b>Address:</b> ${AG.esc(o.address || '-')}, ${AG.esc(o.city || '-')}</div>
+          <div><b>Item(s):</b> ${AG.esc(items)}${o.imei_serial ? ' | IMEI/Serial: ' + AG.esc(o.imei_serial) : ''}</div>
+        </div>
+        <p style="margin:10px 0;">This is a formal 7-day demand notice issued by <b>Al Ghadeer Installments</b> (a unit of AL GHADEER DIGITAL SERVICES (SMC-PRIVATE) LIMITED, Chowk Azam, District Layyah). As per our record, the total unpaid balance on your account is <b>${AG.fmtPkr(dueTotal)}</b> across <b>${dueRows.length}</b> installment(s).</p>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin:12px 0;">
+          <thead><tr style="background:#f3f4f6;text-align:left;"><th style="padding:5px 8px;">#</th><th style="padding:5px 8px;">Due Date</th><th style="padding:5px 8px;text-align:right;">Amount</th><th style="padding:5px 8px;">Status</th></tr></thead>
+          <tbody>${tblRows || '<tr><td colspan="4" style="padding:8px;text-align:center;">No pending installments.</td></tr>'}</tbody>
+        </table>
+        <p style="margin:10px 0;">Kindly clear the overdue amount within <b>7 days</b> of receipt and share payment proof on WhatsApp <b>0328-7892826</b>. Failure to respond may result in guarantor escalation and formal legal recovery under applicable Pakistani laws.</p>
+        <div style="margin-top:26px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;">
+          <div>
+            <div style="border-top:1px solid #111827;width:200px;padding-top:4px;font-size:11px;">Authorized Sign &amp; Stamp<br/>Al Ghadeer Installments</div>
+          </div>
+          <div style="text-align:center;">
+            <img src="${qrUrl}" alt="QR" style="width:76px;height:76px;border:1px solid #e5e7eb;border-radius:4px;" />
+            <div style="font-size:9px;color:#4b5563;">Verify Online</div>
+          </div>
+        </div>
+      </div>`;
+      printWithQrWait(area);
+    }
+
+    function renderBackupReminder() {
+      const bar = document.getElementById('backupReminderBar');
+      if (!bar) return;
+      let last = null;
+      try { last = localStorage.getItem('ag_last_backup_at'); } catch (e) {}
+      if (!last) {
+        bar.className = 'p-2.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 bg-amber-50 border-amber-200 text-amber-900';
+        bar.innerHTML = '<span><b>Monthly Backup Reminder:</b> No full JSON backup recorded on this browser yet.</span><button type="button" id="bkQuickBtn" class="font-bold underline">Backup Now</button>';
+      } else {
+        const days = Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+        if (days >= 30) {
+          bar.className = 'p-2.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 bg-red-50 border-red-200 text-red-900';
+          bar.innerHTML = `<span><b>Backup Overdue:</b> Last backup was ${days} day(s) ago (${AG.fmtDate(last)}). Download a fresh copy.</span><button type="button" id="bkQuickBtn" class="font-bold underline">Backup Now</button>`;
+        } else {
+          bar.className = 'p-2.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-900';
+          bar.innerHTML = `<span><b>Backup Up to Date:</b> Last downloaded ${days === 0 ? 'today' : days + ' day(s) ago'} (${AG.fmtDate(last)}).</span>`;
+        }
+      }
+      document.getElementById('bkQuickBtn')?.addEventListener('click', () => document.getElementById('fullBackupBtn')?.click());
+    }
+
+    function renderStaffPerf() {
+      const box = document.getElementById('staffPerfBody');
+      if (!box) return;
+      const byStaff = {};
+      (allSchedules || []).filter((s) => s.status === 'paid').forEach((s) => {
+        const who = (s.collected_by || 'Unassigned').trim() || 'Unassigned';
+        if (!byStaff[who]) byStaff[who] = { cnt: 0, amt: 0, fees: 0 };
+        byStaff[who].cnt += 1;
+        byStaff[who].amt += Number(s.paid_amount ?? s.amount ?? 0);
+        byStaff[who].fees += Number(s.late_fee || 0);
+      });
+      const staffRows = Object.entries(byStaff).sort((a, b) => b[1].amt - a[1].amt).map(([k, v]) =>
+        `<div class="flex justify-between py-1 border-b border-gray-200/70"><span><b>${AG.esc(k)}</b> (${v.cnt} paid)</span><span class="font-semibold">${AG.fmtPkr(v.amt)}${v.fees ? ' (+ ' + AG.fmtPkr(v.fees) + ' fee)' : ''}</span></div>`
+      ).join('') || '<div class="text-gray-500">No paid installments recorded yet.</div>';
+
+      const byBranch = {};
+      (allOrders || []).forEach((o) => {
+        const br = o.branch || 'Chowk Azam Main';
+        if (!byBranch[br]) byBranch[br] = { cnt: 0, amt: 0 };
+        byBranch[br].cnt += 1;
+        byBranch[br].amt += Number(o.total_amount || 0);
+      });
+      const branchRows = Object.entries(byBranch).sort((a, b) => b[1].amt - a[1].amt).map(([k, v]) =>
+        `<div class="flex justify-between py-1 border-b border-gray-200/70"><span><b>${AG.esc(k)}</b> (${v.cnt} orders)</span><span class="font-semibold">${AG.fmtPkr(v.amt)}</span></div>`
+      ).join('') || '<div class="text-gray-500">No orders yet.</div>';
+
+      box.innerHTML = `<div class="p-2.5 rounded-lg bg-white border border-gray-200"><div class="font-bold text-gray-800 mb-1.5">By Collector / Staff</div>${staffRows}</div><div class="p-2.5 rounded-lg bg-white border border-gray-200"><div class="font-bold text-gray-800 mb-1.5">By Branch</div>${branchRows}</div>`;
+    }
+    document.getElementById('refreshPerfBtn')?.addEventListener('click', () => { renderStaffPerf(); renderBackupReminder(); });
+    setTimeout(() => { renderBackupReminder(); renderStaffPerf(); }, 1200);
   </script>
 
   <!-- Walk-In POS Modal (Wave F) -->
