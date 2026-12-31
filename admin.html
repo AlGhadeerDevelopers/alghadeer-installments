@@ -361,6 +361,36 @@
               <button id="exportAuditCsvBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Audit Trail CSV</button>
             </div>
           </div>
+          <div id="commHubPanel" class="p-4 rounded-xl bg-gray-50/70 border border-gray-200 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold text-gray-900">Communication Hub: EN/UR Templates &amp; Follow-Ups</h3>
+                <p class="text-[11px] text-gray-500">Placeholders: <code>{name}</code>, <code>{amount}</code>, <code>{date}</code>, <code>{order_id}</code> (saved on this browser).</p>
+              </div>
+              <span id="fuTodayBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-accent border border-blue-200">0 Due Today</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div><label class="block text-[10px] font-semibold text-gray-600 mb-0.5">Gentle Reminder (EN)</label><textarea id="tplEn" rows="2" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg"></textarea></div>
+              <div><label class="block text-[10px] font-semibold text-gray-600 mb-0.5">Overdue Reminder (Urdu)</label><textarea id="tplUr" rows="2" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg"></textarea></div>
+              <div><label class="block text-[10px] font-semibold text-gray-600 mb-0.5">Clearance Appreciation (Completed)</label><textarea id="tplDone" rows="2" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg"></textarea></div>
+              <div class="flex flex-col justify-end gap-2">
+                <div class="flex gap-2">
+                  <button id="saveTplBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">Save Templates</button>
+                  <button id="resetTplBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Reset Defaults</button>
+                </div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-gray-200 space-y-2">
+              <div class="font-bold text-gray-800">Scheduled Follow-Up Log</div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input id="fuCust" type="text" placeholder="Customer / Order ID" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+                <input id="fuDate" type="date" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+                <input id="fuNote" type="text" placeholder="Follow-up note (e.g. Call at 5pm)" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+                <button id="addFuBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">+ Add Follow-Up</button>
+              </div>
+              <div id="fuListBody" class="space-y-1 text-[11px] text-gray-600"></div>
+            </div>
+          </div>
           <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]" id="recBucketBar">
             <button type="button" data-rb="all" class="px-2.5 py-1 rounded-full border border-accent bg-blue-50 text-accent font-semibold">All Due / Overdue</button>
             <button type="button" data-rb="today" class="px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-700 font-semibold">Due Today</button>
@@ -4235,6 +4265,78 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
       else if (e.key === 'Escape') closeCmdPalette();
     });
+
+    const DEFAULT_WA_TPLS = {
+      en: 'Assalam-o-Alaikum {name}, friendly reminder for your installment of {amount} due on {date} (Order {order_id}). Al Ghadeer Installments',
+      ur: 'Assalam-o-Alaikum {name}, aap ki qist ({amount}) ki tareekh {date} guzar chuki hai (Order {order_id}). Meharbani farma kar jaldi ada kar dein. Shukriya - Al Ghadeer Installments',
+      done: 'Assalam-o-Alaikum {name}, Mubarak! Aap ka Order {order_id} mukammal clear ho chuka hai. Al Ghadeer Installments par bharose ka shukriya!'
+    };
+    function loadWaTemplates() {
+      let t = { ...DEFAULT_WA_TPLS };
+      try { const raw = JSON.parse(localStorage.getItem('ag_wa_templates') || 'null'); if (raw) t = { ...t, ...raw }; } catch (e) {}
+      if (document.getElementById('tplEn')) document.getElementById('tplEn').value = t.en;
+      if (document.getElementById('tplUr')) document.getElementById('tplUr').value = t.ur;
+      if (document.getElementById('tplDone')) document.getElementById('tplDone').value = t.done;
+    }
+    document.getElementById('saveTplBtn')?.addEventListener('click', () => {
+      const obj = {
+        en: (document.getElementById('tplEn')?.value || '').trim(),
+        ur: (document.getElementById('tplUr')?.value || '').trim(),
+        done: (document.getElementById('tplDone')?.value || '').trim()
+      };
+      try { localStorage.setItem('ag_wa_templates', JSON.stringify(obj)); } catch (e) {}
+      AG.toast('WhatsApp templates saved!', 'success');
+    });
+    document.getElementById('resetTplBtn')?.addEventListener('click', () => {
+      try { localStorage.removeItem('ag_wa_templates'); } catch (e) {}
+      loadWaTemplates();
+      AG.toast('Templates reset to defaults', 'success');
+    });
+
+    function getFollowUps() {
+      try { return JSON.parse(localStorage.getItem('ag_followups') || '[]'); } catch (e) { return []; }
+    }
+    function saveFollowUps(arr) {
+      try { localStorage.setItem('ag_followups', JSON.stringify(arr)); } catch (e) {}
+    }
+    function renderFollowUps() {
+      const box = document.getElementById('fuListBody');
+      const badge = document.getElementById('fuTodayBadge');
+      if (!box) return;
+      const list = getFollowUps();
+      const today = new Date().toISOString().slice(0, 10);
+      const dueToday = list.filter((x) => !x.done && x.date <= today).length;
+      if (badge) badge.textContent = `${dueToday} Due Today`;
+      if (!list.length) { box.textContent = 'No scheduled follow-ups yet.'; return; }
+      box.innerHTML = list.map((x, i) => `<div class="p-2 rounded-lg bg-white border ${!x.done && x.date <= today ? 'border-amber-300' : 'border-gray-200'} flex flex-wrap items-center justify-between gap-2">
+        <div class="${x.done ? 'line-through text-gray-400' : ''}"><b>${AG.esc(x.cust)}</b> | ${AG.esc(x.date)}${x.note ? ' - ' + AG.esc(x.note) : ''}</div>
+        <div class="flex gap-2">
+          ${!x.done ? `<button type="button" data-fudone="${i}" class="text-emerald-700 font-semibold hover:underline">Done</button>` : ''}
+          <button type="button" data-fudel="${i}" class="text-red-600 font-semibold hover:underline">Del</button>
+        </div>
+      </div>`).join('');
+      box.querySelectorAll('[data-fudone]').forEach((b) => b.addEventListener('click', () => {
+        const arr = getFollowUps(); arr[Number(b.dataset.fudone)].done = true; saveFollowUps(arr); renderFollowUps();
+      }));
+      box.querySelectorAll('[data-fudel]').forEach((b) => b.addEventListener('click', () => {
+        const arr = getFollowUps(); arr.splice(Number(b.dataset.fudel), 1); saveFollowUps(arr); renderFollowUps();
+      }));
+    }
+    document.getElementById('addFuBtn')?.addEventListener('click', () => {
+      const cust = (document.getElementById('fuCust')?.value || '').trim();
+      const date = (document.getElementById('fuDate')?.value || new Date().toISOString().slice(0, 10));
+      const note = (document.getElementById('fuNote')?.value || '').trim();
+      if (!cust) { AG.toast('Enter customer name or order ID', 'error'); return; }
+      const arr = getFollowUps();
+      arr.unshift({ cust, date, note, done: false });
+      saveFollowUps(arr);
+      document.getElementById('fuCust').value = '';
+      document.getElementById('fuNote').value = '';
+      renderFollowUps();
+      AG.toast('Follow-up scheduled!', 'success');
+    });
+    loadWaTemplates();
+    renderFollowUps();
   </script>
 
   <!-- Global Command Search Modal (Wave R: Ctrl+K) -->
