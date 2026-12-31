@@ -210,6 +210,16 @@
         <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
           <b>Payment Instructions:</b> <span data-payment-info>JazzCash / EasyPaisa: 0328-7892826 (Al Ghadeer Digital Services)</span>
         </div>
+        <div id="refShareCard" class="mb-4 p-3.5 rounded-xl bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div>
+            <div class="font-bold text-gray-900">Invite a Friend (Referral Link)</div>
+            <div id="refLinkText" class="text-[11px] text-gray-600 break-all">Share your personal link with family &amp; friends.</div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button id="copyRefBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Copy Link</button>
+            <a id="waRefBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-green-600 bg-green-50 text-green-700 hover:bg-green-100 font-semibold">Share WA</a>
+          </div>
+        </div>
         <div id="myOrdersList" class="space-y-4"></div>
       </div>
 
@@ -1111,6 +1121,26 @@
     }
     setInterval(applyKycLock, 1200);
   })();
+
+    function initReferralBox() {
+      const linkEl = document.getElementById('refLinkText');
+      const copyBtn = document.getElementById('copyRefBtn');
+      const waBtn = document.getElementById('waRefBtn');
+      if (!linkEl || !copyBtn || !waBtn) return;
+      const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? String(currentUser.id).slice(0, 8).toUpperCase() : 'FRIEND';
+      const url = 'https://alghadeer-installments.vercel.app/?ref=' + encodeURIComponent(uid);
+      linkEl.textContent = url;
+      waBtn.href = 'https://wa.me/?text=' + encodeURIComponent('Check out easy monthly installments at Al Ghadeer Installments (Chowk Azam & Layyah): ' + url);
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          if (window.AG && AG.toast) AG.toast('Referral link copied!', 'success');
+        } catch (e) {
+          prompt('Copy referral link:', url);
+        }
+      };
+    }
+    setTimeout(initReferralBox, 1000);
   </script>
 </body>
 </html>

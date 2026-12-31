@@ -488,6 +488,7 @@
           </div>
 
           <div id="pmBundleBadge" class="hidden mt-2.5 p-2 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-900"></div>
+          <div class="mt-2 flex gap-2"><button id="pmShareCopyBtn" type="button" class="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-semibold text-gray-700">Copy WA Share Caption</button><a id="pmShareWaLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-green-600 bg-green-50 hover:bg-green-100 text-[11px] font-semibold text-green-700">Share on WA</a></div>
           <a id="pmNotifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-3 w-full py-2.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 text-center hover:bg-amber-100 transition">Out of Stock · Notify Me on WhatsApp</a>
           <div id="pmWaitlistBox" class="hidden mt-2.5 p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2 text-xs">
             <div class="font-bold text-gray-900">Join Back-in-Stock Waitlist</div>
@@ -1061,6 +1062,10 @@
         if (wlSt) wlSt.textContent = '';
       }
       const bBadge = document.getElementById('pmBundleBadge');
+      const shareWaEl = document.getElementById('pmShareWaLink');
+      if (shareWaEl) {
+        shareWaEl.href = 'https://wa.me/?text=' + encodeURIComponent(buildProductShareText(p));
+      }
       if (bBadge) {
         if (p.bundle_note && String(p.bundle_note).trim()) {
           bBadge.textContent = 'Bundle Deal: ' + String(p.bundle_note).trim();
@@ -1922,6 +1927,29 @@
     });
     setTimeout(applyWaveBSettings, 600);
   })();
+
+    
+    function buildProductShareText(p) {
+      const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+      const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+      const plan = AG.calcPlan(p.price, adv, mk, 12);
+      return `${p.name} | Cash: ${AG.fmtPkr(p.price)} | Advance: ${AG.fmtPkr(plan.advanceAmt)} | Monthly: ${AG.fmtPkr(plan.monthly)}/mo (12m) | Order: https://alghadeer-installments.vercel.app/?q=${encodeURIComponent(p.name || '')} | WA: 0328-7892826`;
+    }
+    document.getElementById('pmShareCopyBtn')?.addEventListener('click', async () => {
+      if (!currentProduct) return;
+      const txt = buildProductShareText(currentProduct);
+      try {
+        await navigator.clipboard.writeText(txt);
+        AG.toast('Product share caption copied!', 'success');
+      } catch (e) {
+        prompt('Copy share caption:', txt);
+      }
+    });
+    // Capture referral query parameter if present
+    try {
+      const refQ = new URLSearchParams(window.location.search).get('ref');
+      if (refQ && refQ.length <= 32) localStorage.setItem('ag_ref_code', refQ.trim());
+    } catch (e) {}
 
     document.getElementById('wlSubmitBtn')?.addEventListener('click', async () => {
       if (!currentProduct) return;

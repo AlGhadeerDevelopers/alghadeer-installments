@@ -282,7 +282,7 @@
               <h3 class="text-sm font-bold text-gray-900">WhatsApp Reminder Queue (Overdue &amp; Due in 7 Days)</h3>
               <p class="text-[11px] text-gray-500">1-click pre-filled polite reminder message for each customer.</p>
             </div>
-            <button id="fullBackupBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Download Full JSON Backup</button>
+            <div class="flex flex-wrap gap-2"><button id="exportBroadcastCsvBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Export Broadcast CSV</button><button id="fullBackupBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Download Full JSON Backup</button></div>
           </div>
           <div id="backupReminderBar" class="p-2.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 bg-gray-50 border-gray-200 text-gray-700"></div>
           <div id="staffPerfCard" class="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2 text-xs">
@@ -2081,12 +2081,17 @@
           <td class="p-2.5">${p.is_active !== false ? AG.statusBadge('active') : AG.statusBadge('rejected')}</td>
           <td class="p-2.5 text-right space-x-2 whitespace-nowrap">
             <button type="button" data-pedit="${AG.esc(p.id)}" class="text-accent font-semibold hover:underline">Edit</button>
+            <button type="button" data-pwacard="${AG.esc(p.id)}" class="text-green-700 font-semibold hover:underline">WA Card</button>
             <button type="button" data-pclone="${AG.esc(p.id)}" class="text-gray-700 font-semibold hover:underline">Clone</button>
             <button type="button" data-pdel="${AG.esc(p.id)}" class="text-red-700 font-semibold hover:underline">Delete</button>
           </td>
         </tr>
       `).join('');
       body.querySelectorAll('[data-pedit]').forEach((b) => b.addEventListener('click', () => openProdModal(allProducts.find((x) => x.id === b.dataset.pedit))));
+      body.querySelectorAll('[data-pwacard]').forEach((b) => b.addEventListener('click', () => {
+        const p = allProducts.find((x) => x.id === b.dataset.pwacard);
+        if (p) downloadWaCardPng(p);
+      }));
       body.querySelectorAll('[data-pclone]').forEach((b) => b.addEventListener('click', () => {
         const orig = allProducts.find((x) => x.id === b.dataset.pclone);
         if (!orig) return;
@@ -3291,6 +3296,145 @@
     }
     document.getElementById('refreshPerfBtn')?.addEventListener('click', () => { renderStaffPerf(); renderBackupReminder(); });
     setTimeout(() => { renderBackupReminder(); renderStaffPerf(); }, 1200);
+
+    function downloadWaCardPng(p) {
+      const adv = Number(p.min_advance_pct ?? settings.min_advance_pct ?? 20);
+      const mk = Number(p.markup_pct ?? settings.default_markup_pct ?? 20);
+      const plan = AG.calcPlan(p.price, adv, mk, 12);
+      const c = document.createElement('canvas');
+      c.width = 1080;
+      c.height = 1080;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#F7F8FA';
+      ctx.fillRect(0, 0, 1080, 1080);
+
+      // Top accent bar
+      ctx.fillStyle = '#003ac5';
+      ctx.fillRect(0, 0, 1080, 130);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 40px Inter, Arial, sans-serif';
+      ctx.fillText('AL GHADEER INSTALLMENTS', 64, 72);
+      ctx.font = '24px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#DBEAFE';
+      ctx.fillText('Easy Monthly Plans | Chowk Azam & Layyah', 64, 108);
+
+      // Main white card
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#E5E7EB';
+      ctx.lineWidth = 3;
+      ctx.fillRect(64, 185, 952, 720);
+      ctx.strokeRect(64, 185, 952, 720);
+
+      // Meta pill text
+      ctx.fillStyle = '#003ac5';
+      ctx.font = 'bold 26px Inter, Arial, sans-serif';
+      const meta = [p.brand || 'Verified Stock', p.condition || 'Brand New'].join(' | ');
+      ctx.fillText(meta.toUpperCase(), 110, 260);
+
+      // Product Title (wrap max 2 lines)
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 52px Inter, Arial, sans-serif';
+      const words = String(p.name || 'Product').split(' ');
+      let line = '', y = 340, lineCount = 0;
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > 860 && line) {
+          ctx.fillText(line, 110, y);
+          line = w; y += 64; lineCount++;
+          if (lineCount >= 2) break;
+        } else { line = test; }
+      }
+      if (lineCount < 2 && line) { ctx.fillText(line, 110, y); }
+
+      // Divider
+      ctx.strokeStyle = '#E5E7EB';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(110, 480); ctx.lineTo(970, 480); ctx.stroke();
+
+      // Pricing rows
+      ctx.fillStyle = '#4B5563';
+      ctx.font = '28px Inter, Arial, sans-serif';
+      ctx.fillText('Cash Price', 110, 545);
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 36px Inter, Arial, sans-serif';
+      ctx.fillText(AG.fmtPkr(p.price), 420, 545);
+
+      ctx.fillStyle = '#4B5563';
+      ctx.font = '28px Inter, Arial, sans-serif';
+      ctx.fillText('Advance Payment', 110, 625);
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 36px Inter, Arial, sans-serif';
+      ctx.fillText(AG.fmtPkr(plan.advanceAmt), 420, 625);
+
+      // Highlight Monthly box
+      ctx.fillStyle = '#EFF6FF';
+      ctx.strokeStyle = '#BFDBFE';
+      ctx.fillRect(110, 680, 860, 125);
+      ctx.strokeRect(110, 680, 860, 125);
+      ctx.fillStyle = '#1E3A8A';
+      ctx.font = '26px Inter, Arial, sans-serif';
+      ctx.fillText('12-Month Plan (Est. Monthly)', 145, 728);
+      ctx.fillStyle = '#003ac5';
+      ctx.font = 'bold 54px Inter, Arial, sans-serif';
+      ctx.fillText(AG.fmtPkr(plan.monthly) + ' / mo', 145, 785);
+
+      if (p.bundle_note) {
+        ctx.fillStyle = '#047857';
+        ctx.font = 'bold 24px Inter, Arial, sans-serif';
+        ctx.fillText('Bonus: ' + String(p.bundle_note).slice(0, 52), 110, 865);
+      } else {
+        ctx.fillStyle = '#6B7280';
+        ctx.font = '24px Inter, Arial, sans-serif';
+        ctx.fillText('Fixed Monthly Plan | Zero Hidden Charges | QR Verified Receipt', 110, 865);
+      }
+
+      // Footer
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 32px Inter, Arial, sans-serif';
+      ctx.fillText('WhatsApp / Call: 0328-7892826', 64, 980);
+      ctx.fillStyle = '#4B5563';
+      ctx.font = '26px Inter, Arial, sans-serif';
+      ctx.fillText('https://alghadeer-installments.vercel.app', 64, 1025);
+
+      const url = c.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'wa-card-' + String(p.name || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      AG.toast('WA Status PNG Card downloaded!', 'success');
+    }
+
+    document.getElementById('exportBroadcastCsvBtn')?.addEventListener('click', () => {
+      const seen = new Set();
+      const rows = [['Name', 'Phone', 'City', 'Branch', 'Last Order Status']];
+      (allOrders || []).forEach((o) => {
+        const phone = String(o.customer_phone || '').replace(/\D/g, '');
+        if (!phone || seen.has(phone)) return;
+        seen.add(phone);
+        rows.push([
+          String(o.customer_name || '').replace(/"/g, '""'),
+          String(o.customer_phone || '').replace(/"/g, '""'),
+          String(o.city || '').replace(/"/g, '""'),
+          String(o.branch || 'Chowk Azam Main').replace(/"/g, '""'),
+          String(o.status || '').replace(/"/g, '""')
+        ]);
+      });
+      if (rows.length <= 1) { AG.toast('No customer contacts available yet', 'error'); return; }
+      const csv = rows.map((r) => r.map((v) => `"${v}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'alghadeer-broadcast-contacts-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      AG.toast(`Exported ${rows.length - 1} unique contacts!`, 'success');
+    });
   </script>
 
   <!-- Walk-In POS Modal (Wave F) -->
