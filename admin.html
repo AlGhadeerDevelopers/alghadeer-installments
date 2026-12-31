@@ -282,7 +282,7 @@
               <h3 class="text-sm font-bold text-gray-900">WhatsApp Reminder Queue (Overdue &amp; Due in 7 Days)</h3>
               <p class="text-[11px] text-gray-500">1-click pre-filled polite reminder message for each customer.</p>
             </div>
-            <div class="flex flex-wrap gap-2"><button id="exportBroadcastCsvBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Export Broadcast CSV</button><button id="fullBackupBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Download Full JSON Backup</button></div>
+            <div class="flex flex-wrap gap-2"><button id="printRouteSheetBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Print Route Sheet</button><button id="exportBroadcastCsvBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Export Broadcast CSV</button><button id="fullBackupBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Download Full JSON Backup</button></div>
           </div>
           <div id="backupReminderBar" class="p-2.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 bg-gray-50 border-gray-200 text-gray-700"></div>
           <div id="staffPerfCard" class="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2 text-xs">
@@ -291,6 +291,11 @@
               <button id="refreshPerfBtn" type="button" class="text-[11px] font-semibold text-accent hover:underline">Refresh Report</button>
             </div>
             <div id="staffPerfBody" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-gray-600">Loading...</div>
+          </div>
+          <div id="capitalLockupCard" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-white border border-gray-200"><div class="text-[11px] text-gray-500">Total Capital Locked (Receivable)</div><div id="capLockedVal" class="text-base font-extrabold text-gray-900 mt-0.5">Rs. 0</div></div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-800">Overdue 30+ Days (At Risk)</div><div id="capRiskVal" class="text-base font-extrabold text-amber-900 mt-0.5">Rs. 0</div></div>
+            <div class="p-3 rounded-xl bg-red-50 border border-red-200"><div class="text-[11px] text-red-700">Bad Debt Reserve (10% of 30+d)</div><div id="capReserveVal" class="text-base font-extrabold text-red-800 mt-0.5">Rs. 0</div></div>
           </div>
           <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]" id="recBucketBar">
             <button type="button" data-rb="all" class="px-2.5 py-1 rounded-full border border-accent bg-blue-50 text-accent font-semibold">All Due / Overdue</button>
@@ -338,6 +343,7 @@
       <div id="atab-products" class="hidden card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-gray-900">Products Catalog</h2>
+          <button id="openBulkPriceBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">Bulk Price / Markup</button>
           <button id="printTagsBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-300 bg-white hover:bg-gray-50">Print Price / QR Tags</button>
           <button id="addProductBtn" type="button" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">+ Add Product</button>
         </div>
@@ -455,6 +461,16 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input id="setCampText" placeholder="e.g. Ramadan &amp; Eid Plans | Easy 6-12 Month Installments" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
                 <input id="setCampUrl" placeholder="Optional link (e.g. corporate.html or #catalog)" class="px-3 py-2 border border-gray-200 rounded-lg ring-accent bg-white" />
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-amber-50/60 border border-amber-200 space-y-2.5">
+              <div class="font-bold text-amber-900">Holiday / Pause Checkout Safeguard (Wave I)</div>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="setCheckoutPaused" type="checkbox" class="accent-[var(--accent)]" />
+                <span class="font-semibold text-gray-800">Temporarily pause new online orders / checkout</span>
+              </label>
+              <div class="grid grid-cols-1 gap-2">
+                <input id="setPauseMsg" placeholder="e.g. Shop closed for Eid holidays. Online orders resume Monday." class="w-full px-3 py-2 border border-amber-200 rounded-lg ring-accent bg-white" />
               </div>
             </div>
 
@@ -1417,6 +1433,8 @@
       if (document.getElementById('setCampActive')) document.getElementById('setCampActive').checked = !!settings.campaign_active;
       if (document.getElementById('setCampText')) document.getElementById('setCampText').value = settings.campaign_text || '';
       if (document.getElementById('setCampUrl')) document.getElementById('setCampUrl').value = settings.campaign_cta_url || '';
+      if (document.getElementById('setCheckoutPaused')) document.getElementById('setCheckoutPaused').checked = !!settings.checkout_paused;
+      if (document.getElementById('setPauseMsg')) document.getElementById('setPauseMsg').value = settings.checkout_pause_msg || '';
       document.getElementById('setGa4Id').value = settings.ga4_id || '';
       document.getElementById('setMetaPixelId').value = settings.meta_pixel_id || '';
     }
@@ -2403,7 +2421,9 @@
           meta_pixel_id: document.getElementById('setMetaPixelId').value.trim(),
           campaign_active: !!(document.getElementById('setCampActive') && document.getElementById('setCampActive').checked),
           campaign_text: (document.getElementById('setCampText') && document.getElementById('setCampText').value.trim()) || '',
-          campaign_cta_url: (document.getElementById('setCampUrl') && document.getElementById('setCampUrl').value.trim()) || ''
+          campaign_cta_url: (document.getElementById('setCampUrl') && document.getElementById('setCampUrl').value.trim()) || '',
+          checkout_paused: !!(document.getElementById('setCheckoutPaused') && document.getElementById('setCheckoutPaused').checked),
+          checkout_pause_msg: (document.getElementById('setPauseMsg') && document.getElementById('setPauseMsg').value.trim()) || ''
         };
         const { error } = await sb.from('store_settings').update(payload).eq('id', 1);
         if (error) throw error;
@@ -3434,6 +3454,98 @@
       a.remove();
       URL.revokeObjectURL(url);
       AG.toast(`Exported ${rows.length - 1} unique contacts!`, 'success');
+    });
+
+    function renderCapitalLockup() {
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      let locked = 0, risk30 = 0;
+      (allSchedules || []).forEach((s) => {
+        if (s.status === 'paid') return;
+        const amt = Number(s.amount || 0);
+        locked += amt;
+        if (s.due_date) {
+          const dd = new Date(s.due_date); dd.setHours(0, 0, 0, 0);
+          const daysOv = Math.floor((now - dd) / 86400000);
+          if (daysOv >= 30) risk30 += amt;
+        }
+      });
+      const reserve = Math.round(risk30 * 0.10);
+      if (document.getElementById('capLockedVal')) document.getElementById('capLockedVal').textContent = AG.fmtPkr(locked);
+      if (document.getElementById('capRiskVal')) document.getElementById('capRiskVal').textContent = AG.fmtPkr(risk30);
+      if (document.getElementById('capReserveVal')) document.getElementById('capReserveVal').textContent = AG.fmtPkr(reserve);
+    }
+    setTimeout(renderCapitalLockup, 1300);
+
+    document.getElementById('refreshPerfBtn')?.addEventListener('click', () => renderCapitalLockup());
+
+    function printRouteSheet() {
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      const dueItems = (allSchedules || []).filter((s) => {
+        if (s.status === 'paid' || !s.due_date) return false;
+        const dd = new Date(s.due_date); dd.setHours(0, 0, 0, 0);
+        return dd <= now;
+      }).map((s) => {
+        const o = (allOrders || []).find((x) => x.id === s.order_id) || {};
+        return { s, o };
+      }).sort((a, b) => String(a.o.city || '').localeCompare(String(b.o.city || '')));
+
+      if (!dueItems.length) { AG.toast('No installments due today or overdue for route sheet.', 'success'); return; }
+      const total = dueItems.reduce((sum, x) => sum + Number(x.s.amount || 0), 0);
+      const rows = dueItems.map(({ s, o }, idx) => `<tr>
+        <td style="padding:6px;border:1px solid #d1d5db;">${idx + 1}</td>
+        <td style="padding:6px;border:1px solid #d1d5db;"><b>${AG.esc(o.customer_name || '-')}</b><br/>${AG.esc(o.customer_phone || '')}</td>
+        <td style="padding:6px;border:1px solid #d1d5db;">${AG.esc(o.city || '-')}<br/><span style="color:#6b7280;font-size:10px;">${AG.esc(o.address || '')}</span></td>
+        <td style="padding:6px;border:1px solid #d1d5db;">${AG.esc(s.order_id)}<br/>Inst #${s.installment_no}</td>
+        <td style="padding:6px;border:1px solid #d1d5db;">${AG.fmtDate(s.due_date)}</td>
+        <td style="padding:6px;border:1px solid #d1d5db;text-align:right;font-weight:700;">${AG.fmtPkr(s.amount)}</td>
+        <td style="padding:6px;border:1px solid #d1d5db;width:110px;">&nbsp;</td>
+      </tr>`).join('');
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;color:#111827;font-size:11px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:2px solid #003ac5;padding-bottom:8px;">
+          <div><div style="font-weight:800;font-size:15px;color:#003ac5;">COLLECTOR DAILY ROUTE SHEET</div><div>Date: ${AG.fmtDate(new Date())} | Stops: ${dueItems.length} | Target: ${AG.fmtPkr(total)}</div></div>
+          <div style="text-align:right;">Al Ghadeer Installments<br/>0328-7892826</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr style="background:#f3f4f6;">
+            <th style="padding:6px;border:1px solid #d1d5db;">#</th><th style="padding:6px;border:1px solid #d1d5db;">Customer</th><th style="padding:6px;border:1px solid #d1d5db;">City / Address</th><th style="padding:6px;border:1px solid #d1d5db;">Order</th><th style="padding:6px;border:1px solid #d1d5db;">Due</th><th style="padding:6px;border:1px solid #d1d5db;text-align:right;">Amount</th><th style="padding:6px;border:1px solid #d1d5db;">Received / Sign</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+      printWithQrWait(area);
+    }
+    document.getElementById('printRouteSheetBtn')?.addEventListener('click', printRouteSheet);
+
+    document.getElementById('openBulkPriceBtn')?.addEventListener('click', async () => {
+      const activeList = (allProducts || []).filter((p) => p.is_active !== false);
+      if (!activeList.length) { AG.toast('No active products found', 'error'); return; }
+      const pctRaw = prompt('Enter % price adjustment for ALL active products (e.g. 5 for +5%, -5 for -5%, or 0 to only update markup):', '0');
+      if (pctRaw === null) return;
+      const pct = Number(pctRaw);
+      if (Number.isNaN(pct) || pct < -50 || pct > 100) { AG.toast('Invalid percentage (-50 to 100)', 'error'); return; }
+      const mkRaw = prompt('Optional: Set uniform Markup % for all active products (leave blank to keep current):', '');
+      if (mkRaw === null) return;
+      const mkVal = mkRaw.trim() === '' ? null : Number(mkRaw);
+      if (mkVal !== null && (Number.isNaN(mkVal) || mkVal < 0 || mkVal > 100)) { AG.toast('Invalid markup % (0 to 100)', 'error'); return; }
+      if (pct === 0 && mkVal === null) { AG.toast('No change entered', 'error'); return; }
+      const ok = await askConfirm(
+        'Bulk Update Active Products',
+        `This will update ${activeList.length} active product(s): Price ${pct >= 0 ? '+' : ''}${pct}%${mkVal !== null ? ', Markup = ' + mkVal + '%' : ''}.`,
+        'UPDATE',
+        'UPDATE'
+      );
+      if (!ok) return;
+      let updated = 0;
+      for (const p of activeList) {
+        const upd = {};
+        if (pct !== 0) upd.price = Math.max(1, Math.round(Number(p.price || 0) * (1 + pct / 100)));
+        if (mkVal !== null) upd.markup_pct = mkVal;
+        const { error } = await sb.from('products').update(upd).eq('id', p.id);
+        if (!error) updated++;
+      }
+      AG.toast(`Bulk updated ${updated} / ${activeList.length} products!`, 'success');
+      await loadAll();
     });
   </script>
 

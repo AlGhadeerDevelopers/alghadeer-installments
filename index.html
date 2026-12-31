@@ -117,6 +117,7 @@
   <!-- Sticky Header (Zero Admin Links) -->
   <div id="announcementBar" class="hidden bg-[#003ac5] text-white text-center text-[11px] sm:text-xs font-medium px-3 py-1.5"></div>
   <div id="campaignStrip" class="hidden bg-gray-900 text-white text-center text-[11px] sm:text-xs font-medium px-3 py-2 flex items-center justify-center gap-2 flex-wrap"></div>
+  <div id="pauseBanner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 text-center text-xs font-semibold px-3 py-2"></div>
   <header class="sticky top-0 z-40 bg-white border-b border-gray-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <a href="index.html" class="flex items-center gap-2.5 shrink-0">
@@ -1551,6 +1552,11 @@
     document.getElementById('coCity').addEventListener('change', updateCheckoutSummary);
 
     document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      if (settings && settings.checkout_paused) {
+        e.preventDefault();
+        AG.toast(settings.checkout_pause_msg || 'Online checkout is temporarily paused.', 'error');
+        return;
+      }
       e.preventDefault();
       const errEl = document.getElementById('coError');
       errEl.classList.add('hidden');
@@ -1868,6 +1874,15 @@
           camp.classList.remove('hidden');
         } else {
           camp.classList.add('hidden');
+        }
+      }
+      const pb = document.getElementById('pauseBanner');
+      if (pb) {
+        if (settings.checkout_paused) {
+          pb.textContent = settings.checkout_pause_msg || 'Online checkout is temporarily paused. Please contact us on WhatsApp 0328-7892826.';
+          pb.classList.remove('hidden');
+        } else {
+          pb.classList.add('hidden');
         }
       }
       const bSel = document.getElementById('brandSelect');
