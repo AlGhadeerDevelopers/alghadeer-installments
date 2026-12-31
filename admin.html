@@ -337,6 +337,13 @@
             </div>
             <div id="supportQueueBody" class="text-[11px] text-gray-500">Click Refresh Tickets to load support queue (requires supabase_part13_wave_m.sql).</div>
           </div>
+          <div id="codReconPanel" class="p-4 rounded-xl bg-gray-50/70 border border-gray-200 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-gray-900">Courier / Rider COD Reconciliation</div>
+              <button id="refreshCodBtn" type="button" class="text-[11px] font-semibold text-accent hover:underline">Refresh COD</button>
+            </div>
+            <div id="codReconBody" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]"></div>
+          </div>
           <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]" id="recBucketBar">
             <button type="button" data-rb="all" class="px-2.5 py-1 rounded-full border border-accent bg-blue-50 text-accent font-semibold">All Due / Overdue</button>
             <button type="button" data-rb="today" class="px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-700 font-semibold">Due Today</button>
@@ -1766,6 +1773,7 @@
           <button id="printStmtBtn" type="button" class="px-4 py-2 rounded-lg border border-accent text-accent bg-blue-50 hover:bg-blue-100 font-semibold">Khata Statement</button>
           <button id="printFileBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-800 bg-white hover:bg-gray-50 font-semibold">Print Full Order File</button>
           <button id="printLegalPackBtn" type="button" class="px-4 py-2 rounded-lg border border-red-300 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Legal Recovery Pack</button>
+          <button id="printLabelBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-800 bg-white hover:bg-gray-50 font-semibold">Shipping Label</button>
         </div>
         <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2 text-xs">
           <div class="flex items-center justify-between">
@@ -1802,6 +1810,21 @@
           <label class="flex items-center gap-2 text-[11px] text-gray-700 cursor-pointer">
             <input id="bdSmartCard" type="checkbox" ${o.bike_docs && o.bike_docs.smart_card ? 'checked' : ''} class="accent-[var(--accent)]" />
             <span>Smart Card Received / Issued</span>
+          </label>
+        </div>
+        <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <div class="font-bold text-gray-900">Local Rider &amp; COD Settlement</div>
+            <button id="saveCodBtn" type="button" class="px-3 py-1 rounded-lg btn-primary text-[11px] font-semibold">Save Logistics</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="ordRider" value="${AG.esc(o.rider_name || '')}" placeholder="Rider / Courier name" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            <input id="ordCodExp" type="number" min="0" value="${o.cod_expected ?? ''}" placeholder="COD Expected Rs." class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            <input id="ordCodRec" type="number" min="0" value="${o.cod_received ?? ''}" placeholder="COD Received Rs." class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+          </div>
+          <label class="flex items-center gap-2 text-[11px] text-gray-700 cursor-pointer">
+            <input id="ordCodSettled" type="checkbox" ${o.cod_settled ? 'checked' : ''} class="accent-[var(--accent)]" />
+            <span>COD Cash Settled with Store</span>
           </label>
         </div>
         <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 space-y-2">
@@ -1974,6 +1997,20 @@
       document.getElementById('printStmtBtn').addEventListener('click', () => printOrderStatement(o, sch));
       document.getElementById('printFileBtn').addEventListener('click', () => printOrderFile(o, sch));
       document.getElementById('printLegalPackBtn')?.addEventListener('click', () => printLegalPack(o, sch));
+      document.getElementById('printLabelBtn')?.addEventListener('click', () => printShippingLabel(o));
+      document.getElementById('saveCodBtn')?.addEventListener('click', async () => {
+        const upd = {
+          rider_name: (document.getElementById('ordRider')?.value || '').trim() || null,
+          cod_expected: document.getElementById('ordCodExp')?.value !== '' ? Number(document.getElementById('ordCodExp').value) : null,
+          cod_received: document.getElementById('ordCodRec')?.value !== '' ? Number(document.getElementById('ordCodRec').value) : null,
+          cod_settled: !!(document.getElementById('ordCodSettled') && document.getElementById('ordCodSettled').checked)
+        };
+        const { error } = await sb.from('orders').update(upd).eq('id', o.id);
+        if (error) { AG.toast(error.message || 'Run supabase_part14_wave_n.sql first', 'error'); return; }
+        Object.assign(o, upd);
+        if (typeof renderCodSummary === 'function') renderCodSummary();
+        AG.toast('Logistics & COD saved!', 'success');
+      });
       document.getElementById('saveBikeDocsBtn')?.addEventListener('click', async () => {
         const docs = {
           engine_no: (document.getElementById('bdEngine')?.value || '').trim(),
@@ -3888,6 +3925,51 @@
       }
     }
     document.getElementById('refreshTicketsBtn')?.addEventListener('click', loadSupportQueue);
+
+    function printShippingLabel(o) {
+      const items = Array.isArray(o.items) ? o.items.map((i) => `${i.name} (x${i.qty || 1})`).join(', ') : '';
+      const qrData = `${AG.cfg.SITE_URL}/verify.html?ref=${encodeURIComponent(o.id)}`;
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=' + encodeURIComponent(qrData);
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;max-width:460px;margin:0 auto;border:2px dashed #111827;border-radius:10px;padding:18px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111827;padding-bottom:8px;margin-bottom:10px;">
+          <div><div style="font-weight:900;font-size:14px;">PACKING SLIP &amp; LABEL</div><div style="font-size:10px;">Order: ${AG.esc(o.id)}</div></div>
+          <img src="${qrUrl}" alt="QR" style="width:68px;height:68px;" />
+        </div>
+        <div style="margin-bottom:10px;line-height:1.5;">
+          <div style="font-size:10px;font-weight:700;color:#4b5563;">TO (CONSIGNEE):</div>
+          <div style="font-size:14px;font-weight:800;">${AG.esc(o.customer_name)}</div>
+          <div><b>Phone:</b> ${AG.esc(o.customer_phone)}</div>
+          <div><b>City:</b> ${AG.esc(o.city || '-')}</div>
+          <div>${AG.esc(o.address || '')}</div>
+        </div>
+        <div style="border-top:1px solid #d1d5db;border-bottom:1px solid #d1d5db;padding:8px 0;margin-bottom:10px;font-size:11px;">
+          <div><b>Items:</b> ${AG.esc(items)}</div>
+          <div><b>Courier / Rider:</b> ${AG.esc(o.courier_name || o.rider_name || '-')} | <b>Track #:</b> ${AG.esc(o.tracking_number || '-')}</div>
+          ${o.cod_expected ? `<div style="font-size:13px;font-weight:800;margin-top:4px;">COD TO COLLECT: ${AG.fmtPkr(o.cod_expected)}</div>` : ''}
+        </div>
+        <div style="font-size:10px;color:#374151;"><b>FROM:</b> Al Ghadeer Installments | Chowk Azam, District Layyah | 0328-7892826</div>
+      </div>`;
+      printWithQrWait(area);
+    }
+
+    function renderCodSummary() {
+      const box = document.getElementById('codReconBody');
+      if (!box) return;
+      let exp = 0, rec = 0, pending = 0;
+      (allOrders || []).forEach((o) => {
+        const e = Number(o.cod_expected || 0);
+        const r = Number(o.cod_received || 0);
+        exp += e; rec += r;
+        if (e > 0 && !o.cod_settled) pending += Math.max(0, e - r);
+      });
+      box.innerHTML = `
+        <div class="p-2.5 rounded-lg bg-white border border-gray-200"><div class="text-gray-500">Total COD Expected</div><div class="font-bold text-gray-900 mt-0.5">${AG.fmtPkr(exp)}</div></div>
+        <div class="p-2.5 rounded-lg bg-white border border-gray-200"><div class="text-gray-500">Total COD Received</div><div class="font-bold text-emerald-700 mt-0.5">${AG.fmtPkr(rec)}</div></div>
+        <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200"><div class="text-amber-800">Unsettled Pending</div><div class="font-bold text-amber-900 mt-0.5">${AG.fmtPkr(pending)}</div></div>`;
+    }
+    document.getElementById('refreshCodBtn')?.addEventListener('click', renderCodSummary);
+    setTimeout(renderCodSummary, 1400);
   </script>
 
   <!-- Walk-In POS Modal (Wave F) -->
