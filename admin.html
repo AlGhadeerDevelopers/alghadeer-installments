@@ -297,6 +297,36 @@
             <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-800">Overdue 30+ Days (At Risk)</div><div id="capRiskVal" class="text-base font-extrabold text-amber-900 mt-0.5">Rs. 0</div></div>
             <div class="p-3 rounded-xl bg-red-50 border border-red-200"><div class="text-[11px] text-red-700">Bad Debt Reserve (10% of 30+d)</div><div id="capReserveVal" class="text-base font-extrabold text-red-800 mt-0.5">Rs. 0</div></div>
           </div>
+          <div id="investorPoolPanel" class="p-4 rounded-xl bg-gray-50/70 border border-gray-200 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold text-gray-900">Investor Capital Pool Ledger (Admin Only)</h3>
+                <p class="text-[11px] text-gray-500">Track partner investments, profit payouts, withdrawals, and monthly statements.</p>
+              </div>
+              <button id="refreshInvBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Refresh Pool</button>
+            </div>
+            <div id="invSummaryRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+              <input id="invName" type="text" placeholder="Investor name" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <select id="invType" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg">
+                <option value="capital_in">Capital In (+)</option>
+                <option value="profit_payout">Profit Paid (-)</option>
+                <option value="withdrawal">Withdrawal (-)</option>
+              </select>
+              <input id="invAmount" type="number" min="1" placeholder="Amount Rs." class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <input id="invShare" type="number" min="0" max="100" step="0.5" placeholder="Share % (opt)" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <input id="invDate" type="date" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <button id="addInvBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">+ Add Entry</button>
+            </div>
+            <input id="invNote" type="text" placeholder="Optional note (e.g. Bank transfer ref, monthly agreement)" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            <div class="p-2.5 rounded-lg bg-white border border-gray-200 flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="font-bold text-gray-800">Profit-Share Calc:</span>
+              <input id="psPoolInput" type="number" min="0" placeholder="Monthly Profit Rs." class="w-36 px-2 py-1 border border-gray-200 rounded" />
+              <input id="psPctInput" type="number" min="0" max="100" step="0.5" placeholder="Investor %" class="w-24 px-2 py-1 border border-gray-200 rounded" />
+              <span id="psResult" class="font-semibold text-accent">Payout: Rs. 0 | Owner: Rs. 0</span>
+            </div>
+            <div id="invTableBody" class="text-[11px] text-gray-500">Click Refresh Pool to load investor entries (requires supabase_part12_wave_l.sql).</div>
+          </div>
           <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]" id="recBucketBar">
             <button type="button" data-rb="all" class="px-2.5 py-1 rounded-full border border-accent bg-blue-50 text-accent font-semibold">All Due / Overdue</button>
             <button type="button" data-rb="today" class="px-2.5 py-1 rounded-full border border-gray-200 bg-white text-gray-700 font-semibold">Due Today</button>
@@ -3671,6 +3701,110 @@
       }
     }
     document.getElementById('refreshTradeInBtn')?.addEventListener('click', loadTradeInInbox);
+
+    let invRowsCache = [];
+    function calcProfitShare() {
+      const pool = Number(document.getElementById('psPoolInput')?.value || 0);
+      const pct = Math.max(0, Math.min(100, Number(document.getElementById('psPctInput')?.value || 0)));
+      const invAmt = Math.round(pool * (pct / 100));
+      const ownAmt = Math.max(0, Math.round(pool - invAmt));
+      const el = document.getElementById('psResult');
+      if (el) el.textContent = `Payout: ${AG.fmtPkr(invAmt)} (${pct}%) | Owner: ${AG.fmtPkr(ownAmt)}`;
+    }
+    ['psPoolInput', 'psPctInput'].forEach((id) => document.getElementById(id)?.addEventListener('input', calcProfitShare));
+
+    function printInvestorStatement(name) {
+      const rows = (invRowsCache || []).filter((r) => r.investor_name === name);
+      const capIn = rows.filter((r) => r.entry_type === 'capital_in').reduce((s, r) => s + Number(r.amount || 0), 0);
+      const profOut = rows.filter((r) => r.entry_type === 'profit_payout').reduce((s, r) => s + Number(r.amount || 0), 0);
+      const wOut = rows.filter((r) => r.entry_type === 'withdrawal').reduce((s, r) => s + Number(r.amount || 0), 0);
+      const net = capIn - wOut;
+      const trs = rows.map((r) => `<tr><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;">${AG.fmtDate(r.entry_date)}</td><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;">${AG.esc(r.entry_type)}</td><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;text-align:right;">${AG.fmtPkr(r.amount)}</td><td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;">${AG.esc(r.notes || '-')}</td></tr>`).join('');
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div style="font-family:Inter,sans-serif;max-width:680px;margin:0 auto;border:1px solid #d1d5db;border-radius:12px;padding:24px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #003ac5;padding-bottom:10px;margin-bottom:14px;">
+          <img src="assets/logo-full.png" alt="Logo" style="height:44px;" />
+          <div style="text-align:right;"><div style="font-weight:800;color:#003ac5;">INVESTOR STATEMENT</div><div><b>${AG.esc(name)}</b> | ${AG.fmtDate(new Date())}</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;background:#f9fafb;padding:10px;border-radius:8px;border:1px solid #e5e7eb;">
+          <div>Capital In: <b>${AG.fmtPkr(capIn)}</b></div>
+          <div>Profit Paid: <b>${AG.fmtPkr(profOut)}</b></div>
+          <div>Net Capital: <b>${AG.fmtPkr(net)}</b></div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead><tr style="background:#f3f4f6;text-align:left;"><th style="padding:5px 8px;">Date</th><th style="padding:5px 8px;">Type</th><th style="padding:5px 8px;text-align:right;">Amount</th><th style="padding:5px 8px;">Note</th></tr></thead>
+          <tbody>${trs}</tbody>
+        </table>
+        <div style="margin-top:20px;font-size:10px;color:#6b7280;">Al Ghadeer Installments | Chowk Azam, District Layyah | Admin Confidential Statement</div>
+      </div>`;
+      printWithQrWait(area);
+    }
+
+    async function loadInvestorPool() {
+      const box = document.getElementById('invTableBody');
+      const sumBox = document.getElementById('invSummaryRow');
+      if (!box) return;
+      box.textContent = 'Loading investor pool...';
+      try {
+        const { data, error } = await sb.from('investor_ledger').select('*').order('entry_date', { ascending: false }).limit(200);
+        if (error) throw error;
+        invRowsCache = data || [];
+        const capIn = invRowsCache.filter((r) => r.entry_type === 'capital_in').reduce((s, r) => s + Number(r.amount || 0), 0);
+        const profOut = invRowsCache.filter((r) => r.entry_type === 'profit_payout').reduce((s, r) => s + Number(r.amount || 0), 0);
+        const wOut = invRowsCache.filter((r) => r.entry_type === 'withdrawal').reduce((s, r) => s + Number(r.amount || 0), 0);
+        if (sumBox) {
+          sumBox.innerHTML = `
+            <div class="p-2 rounded-lg bg-white border border-gray-200"><div class="text-gray-500">Capital In</div><div class="font-bold text-gray-900">${AG.fmtPkr(capIn)}</div></div>
+            <div class="p-2 rounded-lg bg-white border border-gray-200"><div class="text-gray-500">Profit Paid</div><div class="font-bold text-blue-700">${AG.fmtPkr(profOut)}</div></div>
+            <div class="p-2 rounded-lg bg-white border border-gray-200"><div class="text-gray-500">Withdrawals</div><div class="font-bold text-amber-700">${AG.fmtPkr(wOut)}</div></div>
+            <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200"><div class="text-emerald-800">Net Pool</div><div class="font-bold text-emerald-900">${AG.fmtPkr(capIn - wOut)}</div></div>`;
+        }
+        if (!invRowsCache.length) { box.innerHTML = '<div class="p-3 rounded-lg bg-white border border-gray-200 text-gray-500">No investor entries yet.</div>'; return; }
+        box.innerHTML = `<div class="overflow-x-auto bg-white rounded-lg border border-gray-200"><table class="w-full text-left text-[11px]">
+          <thead class="bg-gray-50 text-gray-600"><tr><th class="p-2">Date</th><th class="p-2">Investor</th><th class="p-2">Type</th><th class="p-2 text-right">Amount</th><th class="p-2 text-right">Action</th></tr></thead>
+          <tbody class="divide-y divide-gray-100">${invRowsCache.map((r) => `<tr>
+            <td class="p-2">${AG.fmtDate(r.entry_date)}</td>
+            <td class="p-2 font-semibold">${AG.esc(r.investor_name)}${r.profit_share_pct ? ' (' + r.profit_share_pct + '%)' : ''}${r.notes ? '<div class="text-[10px] font-normal text-gray-500">' + AG.esc(r.notes) + '</div>' : ''}</td>
+            <td class="p-2">${AG.esc(r.entry_type)}</td>
+            <td class="p-2 text-right font-semibold">${AG.fmtPkr(r.amount)}</td>
+            <td class="p-2 text-right whitespace-nowrap space-x-2">
+              <button type="button" data-invstmt="${AG.esc(r.investor_name)}" class="text-accent font-semibold hover:underline">Stmt</button>
+              <button type="button" data-invdel="${AG.esc(r.id)}" class="text-red-600 font-semibold hover:underline">Del</button>
+            </td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+        box.querySelectorAll('[data-invstmt]').forEach((b) => b.addEventListener('click', () => printInvestorStatement(b.dataset.invstmt)));
+        box.querySelectorAll('[data-invdel]').forEach((b) => b.addEventListener('click', async () => {
+          const ok = await askConfirm('Delete Investor Entry', 'Permanently delete this ledger entry?', 'DELETE', 'DELETE');
+          if (!ok) return;
+          const { error: derr } = await sb.from('investor_ledger').delete().eq('id', b.dataset.invdel);
+          if (derr) { AG.toast(derr.message, 'error'); return; }
+          AG.toast('Entry deleted', 'success');
+          loadInvestorPool();
+        }));
+      } catch (e) {
+        box.innerHTML = '<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">Run <code>supabase_part12_wave_l.sql</code> in Supabase to enable admin-only Investor Pool Ledger.</div>';
+      }
+    }
+    document.getElementById('refreshInvBtn')?.addEventListener('click', loadInvestorPool);
+    document.getElementById('addInvBtn')?.addEventListener('click', async () => {
+      const name = (document.getElementById('invName')?.value || '').trim();
+      const etype = (document.getElementById('invType')?.value || 'capital_in');
+      const amt = Number(document.getElementById('invAmount')?.value || 0);
+      const shareRaw = document.getElementById('invShare')?.value;
+      const dt = (document.getElementById('invDate')?.value || new Date().toISOString().slice(0, 10));
+      const note = (document.getElementById('invNote')?.value || '').trim();
+      if (!name || amt <= 0) { AG.toast('Enter investor name and valid amount', 'error'); return; }
+      const { error } = await sb.from('investor_ledger').insert({
+        investor_name: name, entry_type: etype, amount: amt,
+        profit_share_pct: shareRaw !== '' ? Number(shareRaw) : null,
+        entry_date: dt, notes: note || null
+      });
+      if (error) { AG.toast(error.message, 'error'); return; }
+      ['invName', 'invAmount', 'invShare', 'invNote'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      AG.toast('Investor entry saved!', 'success');
+      loadInvestorPool();
+    });
   </script>
 
   <!-- Walk-In POS Modal (Wave F) -->
