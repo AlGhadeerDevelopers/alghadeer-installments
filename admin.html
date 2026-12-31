@@ -1746,6 +1746,24 @@
           <input id="gNote" type="text" placeholder="Short call note (optional)" class="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
           <div id="guarLogsBody" class="text-[11px] text-gray-500">Click Refresh Logs to view verification history.</div>
         </div>
+        <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <div class="font-bold text-gray-900">Bike Registration &amp; File Tracker (Optional)</div>
+            <button id="saveBikeDocsBtn" type="button" class="px-3 py-1 rounded-lg btn-primary text-[11px] font-semibold">Save Bike Docs</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="bdEngine" value="${AG.esc((o.bike_docs && o.bike_docs.engine_no) || '')}" placeholder="Engine #" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg font-mono" />
+            <input id="bdChassis" value="${AG.esc((o.bike_docs && o.bike_docs.chassis_no) || '')}" placeholder="Chassis #" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg font-mono" />
+            <input id="bdPlate" value="${AG.esc((o.bike_docs && o.bike_docs.plate_no) || '')}" placeholder="Plate / Reg #" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg font-mono" />
+            <select id="bdFileStatus" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg">
+              ${['Pending','Applied / Excise','With Store (Hold)','Handed to Customer'].map((st) => `<option value="${st}" ${((o.bike_docs && o.bike_docs.file_status) || 'Pending') === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </div>
+          <label class="flex items-center gap-2 text-[11px] text-gray-700 cursor-pointer">
+            <input id="bdSmartCard" type="checkbox" ${o.bike_docs && o.bike_docs.smart_card ? 'checked' : ''} class="accent-[var(--accent)]" />
+            <span>Smart Card Received / Issued</span>
+          </label>
+        </div>
         <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-blue-900">Early Payoff / Settlement Calculator</span>
@@ -1916,6 +1934,19 @@
       document.getElementById('printStmtBtn').addEventListener('click', () => printOrderStatement(o, sch));
       document.getElementById('printFileBtn').addEventListener('click', () => printOrderFile(o, sch));
       document.getElementById('printLegalPackBtn')?.addEventListener('click', () => printLegalPack(o, sch));
+      document.getElementById('saveBikeDocsBtn')?.addEventListener('click', async () => {
+        const docs = {
+          engine_no: (document.getElementById('bdEngine')?.value || '').trim(),
+          chassis_no: (document.getElementById('bdChassis')?.value || '').trim(),
+          plate_no: (document.getElementById('bdPlate')?.value || '').trim(),
+          file_status: (document.getElementById('bdFileStatus')?.value || 'Pending'),
+          smart_card: !!(document.getElementById('bdSmartCard') && document.getElementById('bdSmartCard').checked)
+        };
+        const { error } = await sb.from('orders').update({ bike_docs: docs }).eq('id', o.id);
+        if (error) { AG.toast(error.message || 'Run supabase_part11_wave_k.sql first', 'error'); return; }
+        o.bike_docs = docs;
+        AG.toast('Bike registration & file docs saved!', 'success');
+      });
       async function loadGuarLogs() {
         const box = document.getElementById('guarLogsBody');
         if (!box) return;
