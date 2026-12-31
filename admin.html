@@ -440,6 +440,39 @@
           </div>
           <div id="tradeInInboxBody" class="text-xs text-gray-500">Click Refresh Trade-Ins to load requests (requires supabase_part10_wave_j.sql).</div>
         </div>
+        <div id="deadStockBar" class="hidden mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900"></div>
+        <div id="serialUnitsPanel" class="mt-4 pt-4 border-t border-gray-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-gray-900">Serialized IMEI / Unit Stock (GRN &amp; Buckets)</h3>
+              <p class="text-[11px] text-gray-500">Track individual units across Sellable, Display, Damaged, Return-to-Supplier, and Sold.</p>
+            </div>
+            <div class="flex gap-2">
+              <select id="suBucketFilter" class="px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white">
+                <option value="all">All Buckets</option>
+                <option value="Sellable">Sellable</option>
+                <option value="Display">Display</option>
+                <option value="Damaged">Damaged</option>
+                <option value="Return-to-Supplier">Return-to-Supplier</option>
+                <option value="Sold">Sold</option>
+              </select>
+              <button id="refreshSuBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold">Refresh Units</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <input id="suProdName" type="text" placeholder="Product name" class="px-2.5 py-1.5 border border-gray-200 rounded-lg" />
+            <input id="suImei" type="text" placeholder="IMEI / Serial #" class="px-2.5 py-1.5 border border-gray-200 rounded-lg font-mono" />
+            <select id="suBucket" class="px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white">
+              <option value="Sellable">Sellable</option>
+              <option value="Display">Display</option>
+              <option value="Damaged">Damaged</option>
+              <option value="Return-to-Supplier">Return-to-Supplier</option>
+            </select>
+            <input id="suSupRef" type="text" placeholder="Supplier / GRN Ref (opt)" class="px-2.5 py-1.5 border border-gray-200 rounded-lg" />
+            <button id="addSuBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg font-semibold">+ Stock-In Unit</button>
+          </div>
+          <div id="serialUnitsBody" class="text-[11px] text-gray-500">Click Refresh Units to load IMEI inventory (requires supabase_part15_wave_o.sql).</div>
+        </div>
       </div>
 
       <!-- TAB: Settings & Cities -->
@@ -3970,6 +4003,84 @@
     }
     document.getElementById('refreshCodBtn')?.addEventListener('click', renderCodSummary);
     setTimeout(renderCodSummary, 1400);
+
+    function renderDeadStockAlert() {
+      const bar = document.getElementById('deadStockBar');
+      if (!bar) return;
+      const nowMs = Date.now();
+      const stale = (allProducts || []).filter((p) => {
+        if (p.is_active === false || Number(p.stock || 0) <= 0) return false;
+        const dt = p.updated_at || p.created_at;
+        if (!dt) return false;
+        return (nowMs - new Date(dt).getTime()) / 86400000 >= 45;
+      });
+      if (!stale.length) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      bar.innerHTML = `<b>Dead-Stock Alert (&gt;45 Days in Stock):</b> ${stale.length} item(s) may need a promo or bundle: ` + stale.slice(0, 6).map((p) => AG.esc(p.name)).join(', ');
+    }
+    setTimeout(renderDeadStockAlert, 1500);
+
+    async function loadSerialUnits() {
+      const box = document.getElementById('serialUnitsBody');
+      if (!box) return;
+      box.textContent = 'Loading units...';
+      try {
+        const bf = (document.getElementById('suBucketFilter')?.value || 'all');
+        let q = sb.from('inventory_units').select('*').order('created_at', { ascending: false }).limit(150);
+        if (bf !== 'all') q = q.eq('bucket', bf);
+        const { data, error } = await q;
+        if (error) throw error;
+        if (!data || !data.length) { box.innerHTML = '<div class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-gray-500">No serialized units found.</div>'; return; }
+        box.innerHTML = `<div class="overflow-x-auto bg-white rounded-lg border border-gray-200"><table class="w-full text-left text-[11px]">
+          <thead class="bg-gray-50 text-gray-600"><tr><th class="p-2">Product</th><th class="p-2">IMEI / Serial</th><th class="p-2">Bucket</th><th class="p-2">GRN / Supplier</th><th class="p-2 text-right">Action</th></tr></thead>
+          <tbody class="divide-y divide-gray-100">${data.map((u) => `<tr>
+            <td class="p-2 font-semibold">${AG.esc(u.product_name)}</td>
+            <td class="p-2 font-mono">${AG.esc(u.imei_serial)}</td>
+            <td class="p-2"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${u.bucket === 'Sellable' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (u.bucket === 'Damaged' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-gray-100 text-gray-700 border-gray-200')}">${AG.esc(u.bucket)}</span></td>
+            <td class="p-2">${AG.esc(u.supplier_ref || '-')}</td>
+            <td class="p-2 text-right whitespace-nowrap space-x-2">
+              ${u.bucket !== 'Sold' ? `<button type="button" data-subkt="Sold" data-suid="${AG.esc(u.id)}" class="text-blue-700 font-semibold hover:underline">Mark Sold</button>` : ''}
+              <button type="button" data-sudel="${AG.esc(u.id)}" class="text-red-600 font-semibold hover:underline">Del</button>
+            </td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+        box.querySelectorAll('[data-suid]').forEach((b) => b.addEventListener('click', async () => {
+          const { error: uerr } = await sb.from('inventory_units').update({ bucket: b.dataset.subkt }).eq('id', b.dataset.suid);
+          if (uerr) { AG.toast(uerr.message, 'error'); return; }
+          AG.toast('Unit updated', 'success'); loadSerialUnits();
+        }));
+        box.querySelectorAll('[data-sudel]').forEach((b) => b.addEventListener('click', async () => {
+          const ok = await askConfirm('Delete Unit Record', 'Remove this IMEI / Serial unit from inventory?', 'Delete');
+          if (!ok) return;
+          const { error: derr } = await sb.from('inventory_units').delete().eq('id', b.dataset.sudel);
+          if (derr) { AG.toast(derr.message, 'error'); return; }
+          AG.toast('Unit deleted', 'success'); loadSerialUnits();
+        }));
+      } catch (e) {
+        box.innerHTML = '<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">Run <code>supabase_part15_wave_o.sql</code> in Supabase to enable Serialized IMEI Stock.</div>';
+      }
+    }
+    document.getElementById('refreshSuBtn')?.addEventListener('click', loadSerialUnits);
+    document.getElementById('suBucketFilter')?.addEventListener('change', loadSerialUnits);
+    document.getElementById('addSuBtn')?.addEventListener('click', async () => {
+      const pname = (document.getElementById('suProdName')?.value || '').trim();
+      const imei = (document.getElementById('suImei')?.value || '').trim();
+      const bucket = (document.getElementById('suBucket')?.value || 'Sellable');
+      const sup = (document.getElementById('suSupRef')?.value || '').trim();
+      if (!pname || !imei) { AG.toast('Product name and IMEI/Serial are required', 'error'); return; }
+      const match = (allProducts || []).find((p) => String(p.name || '').toLowerCase() === pname.toLowerCase());
+      const { error } = await sb.from('inventory_units').insert({
+        product_id: match ? String(match.id) : 'manual',
+        product_name: pname,
+        imei_serial: imei,
+        bucket,
+        supplier_ref: sup || null
+      });
+      if (error) { AG.toast(error.message, 'error'); return; }
+      document.getElementById('suImei').value = '';
+      AG.toast('Unit stocked in!', 'success');
+      loadSerialUnits();
+    });
   </script>
 
   <!-- Walk-In POS Modal (Wave F) -->
