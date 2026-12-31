@@ -383,6 +383,16 @@
           </div>
           <div id="warrantyClaimsBody" class="text-xs text-gray-500">Click Refresh Claims to load warranty records (requires supabase_part6_wave_f.sql).</div>
         </div>
+        <div id="tradeInInboxPanel" class="mt-4 pt-4 border-t border-gray-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-gray-900">Trade-In / Sell-Your-Item Inbox</h3>
+              <p class="text-[11px] text-gray-500">Customer exchange and cash-sell requests from the storefront form.</p>
+            </div>
+            <button id="refreshTradeInBtn" type="button" class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg hover:bg-gray-50">Refresh Trade-Ins</button>
+          </div>
+          <div id="tradeInInboxBody" class="text-xs text-gray-500">Click Refresh Trade-Ins to load requests (requires supabase_part10_wave_j.sql).</div>
+        </div>
       </div>
 
       <!-- TAB: Settings & Cities -->
@@ -643,6 +653,17 @@
             </select>
           </div>
           <div class="sm:col-span-2"><label class="block font-semibold text-gray-700 mb-1">Bundle / Combo Deal Note (Optional)</label><input id="prodBundleNote" type="text" placeholder="e.g. Free tempered glass + back cover with this plan" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" /></div>
+          <div class="sm:col-span-2 p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2">
+            <div class="font-bold text-gray-800 text-[11px]">Used / Pre-Owned Honest Inspection Card (Optional)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select id="prodInsGrade" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg"><option value="">Grade (Optional)</option><option value="A+ (Mint 10/10)">A+ (Mint 10/10)</option><option value="A (9/10 Clean)">A (9/10 Clean)</option><option value="B+ (8/10 Light Marks)">B+ (8/10 Light Marks)</option><option value="B (7/10 Visible Wear)">B (7/10 Visible Wear)</option></select>
+              <select id="prodInsPta" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg"><option value="">PTA / Reg Status</option><option value="PTA Approved">PTA Approved</option><option value="Non-PTA">Non-PTA</option><option value="JV / Locked">JV / Locked</option><option value="N/A">N/A (Non-Phone)</option></select>
+              <input id="prodInsBat" type="text" placeholder="Battery % (e.g. 91%)" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <input id="prodInsAcc" type="text" placeholder="Box / Charger / Papers" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <input id="prodInsWar" type="text" placeholder="Checking Warranty (e.g. 7 days)" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+              <input id="prodInsDefect" type="text" placeholder="Honest defect note (if any)" class="px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg" />
+            </div>
+          </div>
         </div>
         <div><label class="block font-semibold text-gray-700 mb-1">Description</label><textarea id="prodDesc" rows="2" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent"></textarea></div>
 
@@ -2198,6 +2219,13 @@
       document.getElementById('prodBrand').value = p?.brand || '';
       document.getElementById('prodCondition').value = p?.condition || 'Brand New';
       document.getElementById('prodBundleNote').value = p?.bundle_note || '';
+      const ins = (p && p.inspection_data) || {};
+      if (document.getElementById('prodInsGrade')) document.getElementById('prodInsGrade').value = ins.grade || '';
+      if (document.getElementById('prodInsPta')) document.getElementById('prodInsPta').value = ins.pta_status || '';
+      if (document.getElementById('prodInsBat')) document.getElementById('prodInsBat').value = ins.battery_pct || '';
+      if (document.getElementById('prodInsAcc')) document.getElementById('prodInsAcc').value = ins.accessories || '';
+      if (document.getElementById('prodInsWar')) document.getElementById('prodInsWar').value = ins.warranty_note || '';
+      if (document.getElementById('prodInsDefect')) document.getElementById('prodInsDefect').value = ins.defect_note || '';
       const cpEl = document.getElementById('prodCostPrice'); if (cpEl) cpEl.value = (p && p.id && cloudCostsMap[p.id]) ? cloudCostsMap[p.id] : '';
       document.getElementById('prodMarkup').value = p?.markup_pct ?? settings.default_markup_pct ?? 20;
       document.getElementById('prodDesc').value = p?.description || '';
@@ -2474,7 +2502,18 @@
           compare_at_price: Number(document.getElementById('prodCompareAt').value || 0) || null,
           brand: document.getElementById('prodBrand').value.trim(),
           condition: document.getElementById('prodCondition').value || 'Brand New',
-          bundle_note: document.getElementById('prodBundleNote').value.trim() || null
+          bundle_note: document.getElementById('prodBundleNote').value.trim() || null,
+          inspection_data: (() => {
+            const obj = {
+              grade: (document.getElementById('prodInsGrade')?.value || '').trim(),
+              pta_status: (document.getElementById('prodInsPta')?.value || '').trim(),
+              battery_pct: (document.getElementById('prodInsBat')?.value || '').trim(),
+              accessories: (document.getElementById('prodInsAcc')?.value || '').trim(),
+              warranty_note: (document.getElementById('prodInsWar')?.value || '').trim(),
+              defect_note: (document.getElementById('prodInsDefect')?.value || '').trim()
+            };
+            return Object.values(obj).some(Boolean) ? obj : null;
+          })()
         };
         const id = document.getElementById('prodId').value;
         const saveRes = id
@@ -3547,6 +3586,60 @@
       AG.toast(`Bulk updated ${updated} / ${activeList.length} products!`, 'success');
       await loadAll();
     });
+
+    async function loadTradeInInbox() {
+      const box = document.getElementById('tradeInInboxBody');
+      if (!box) return;
+      box.textContent = 'Loading trade-in requests...';
+      try {
+        const { data, error } = await sb.from('trade_in_requests').select('*').order('created_at', { ascending: false }).limit(50);
+        if (error) throw error;
+        if (!data || !data.length) {
+          box.innerHTML = '<div class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-gray-500">No trade-in requests yet.</div>';
+          return;
+        }
+        box.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left text-xs">
+          <thead class="bg-gray-50 text-gray-600"><tr><th class="p-2">Device / Item</th><th class="p-2">Customer</th><th class="p-2">Expected</th><th class="p-2">Status</th><th class="p-2 text-right">Action</th></tr></thead>
+          <tbody class="divide-y divide-gray-100">${data.map((t) => {
+            const wa = AG.cleanWaPhone(t.customer_phone);
+            const msg = `Assalam-o-Alaikum ${t.customer_name}, regarding your Sell/Exchange request for ${t.device_model}. Al Ghadeer Installments`;
+            return `<tr>
+              <td class="p-2"><b>${AG.esc(t.device_model)}</b><div class="text-[11px] text-gray-500">${AG.esc(t.condition_note || '-')}${t.want_exchange_for ? ' | ' + AG.esc(t.want_exchange_for) : ''}</div></td>
+              <td class="p-2">${AG.esc(t.customer_name)}<div class="text-[11px] text-gray-500">${AG.esc(t.customer_phone)} | ${AG.esc(t.city || '-')}</div></td>
+              <td class="p-2 font-semibold">${t.expected_price ? AG.fmtPkr(t.expected_price) : '-'}</td>
+              <td class="p-2"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${t.status === 'accepted' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (t.status === 'reviewed' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200')}">${AG.esc(t.status)}</span></td>
+              <td class="p-2 text-right whitespace-nowrap space-x-2">
+                <a href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer" class="text-green-700 font-semibold hover:underline">WA</a>
+                ${t.status === 'new' ? `<button type="button" data-tist="reviewed" data-tiid="${AG.esc(t.id)}" class="text-blue-700 font-semibold hover:underline">Review</button>` : ''}
+                ${t.status !== 'accepted' ? `<button type="button" data-tist="accepted" data-tiid="${AG.esc(t.id)}" class="text-emerald-700 font-semibold hover:underline">Accept</button>` : ''}
+                <button type="button" data-tidel="${AG.esc(t.id)}" class="text-red-600 font-semibold hover:underline">Del</button>
+              </td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>`;
+        box.querySelectorAll('[data-tiid]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const { error: uerr } = await sb.from('trade_in_requests').update({ status: b.dataset.tist }).eq('id', b.dataset.tiid);
+            if (uerr) { AG.toast(uerr.message, 'error'); return; }
+            AG.toast('Trade-in updated', 'success');
+            loadTradeInInbox();
+          });
+        });
+        box.querySelectorAll('[data-tidel]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const ok = await askConfirm('Delete Trade-In Request', 'Remove this customer request permanently?', 'Delete');
+            if (!ok) return;
+            const { error: derr } = await sb.from('trade_in_requests').delete().eq('id', b.dataset.tidel);
+            if (derr) { AG.toast(derr.message, 'error'); return; }
+            AG.toast('Request deleted', 'success');
+            loadTradeInInbox();
+          });
+        });
+      } catch (e) {
+        box.innerHTML = '<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">Trade-In table not ready yet. Run <code>supabase_part10_wave_j.sql</code> in Supabase first.</div>';
+      }
+    }
+    document.getElementById('refreshTradeInBtn')?.addEventListener('click', loadTradeInInbox);
   </script>
 
   <!-- Walk-In POS Modal (Wave F) -->

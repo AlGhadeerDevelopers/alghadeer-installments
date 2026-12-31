@@ -489,6 +489,7 @@
           </div>
 
           <div id="pmBundleBadge" class="hidden mt-2.5 p-2 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-900"></div>
+          <div id="pmInspectionCard" class="hidden mt-2.5 p-3 rounded-lg bg-gray-50 border border-gray-200 text-[11px] space-y-1.5"></div>
           <div class="mt-2 flex gap-2"><button id="pmShareCopyBtn" type="button" class="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-semibold text-gray-700">Copy WA Share Caption</button><a id="pmShareWaLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-green-600 bg-green-50 hover:bg-green-100 text-[11px] font-semibold text-green-700">Share on WA</a></div>
           <a id="pmNotifyBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-3 w-full py-2.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 text-center hover:bg-amber-100 transition">Out of Stock · Notify Me on WhatsApp</a>
           <div id="pmWaitlistBox" class="hidden mt-2.5 p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2 text-xs">
@@ -704,6 +705,10 @@
             <label class="block font-semibold text-gray-700 mb-1">City *</label>
             <input id="tiCity" required placeholder="e.g. Chowk Azam / Layyah" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
           </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Phone / WhatsApp Number *</label>
+          <input id="tiPhone" type="tel" required placeholder="03XX-XXXXXXX" class="w-full px-3 py-2 border border-gray-200 rounded-lg ring-accent" />
         </div>
         <div>
           <label class="block font-semibold text-gray-700 mb-1">Extra Details (optional)</label>
@@ -1066,6 +1071,23 @@
       const shareWaEl = document.getElementById('pmShareWaLink');
       if (shareWaEl) {
         shareWaEl.href = 'https://wa.me/?text=' + encodeURIComponent(buildProductShareText(p));
+      }
+      const insCard = document.getElementById('pmInspectionCard');
+      if (insCard) {
+        const ins = p.inspection_data || {};
+        const rows = [];
+        if (ins.grade) rows.push(['Grade', ins.grade]);
+        if (ins.pta_status) rows.push(['PTA Status', ins.pta_status]);
+        if (ins.battery_pct) rows.push(['Battery Health', ins.battery_pct]);
+        if (ins.accessories) rows.push(['Included', ins.accessories]);
+        if (ins.warranty_note) rows.push(['Checking Warranty', ins.warranty_note]);
+        if (ins.defect_note) rows.push(['Honest Defect Note', ins.defect_note]);
+        if (rows.length) {
+          insCard.innerHTML = `<div class="font-bold text-gray-900">Honest Inspection Report</div><div class="grid grid-cols-2 gap-x-3 gap-y-1">${rows.map(([k, v]) => `<div><span class="text-gray-500">${AG.esc(k)}:</span> <b class="text-gray-900">${AG.esc(v)}</b></div>`).join('')}</div>`;
+          insCard.classList.remove('hidden');
+        } else {
+          insCard.classList.add('hidden');
+        }
       }
       if (bBadge) {
         if (p.bundle_note && String(p.bundle_note).trim()) {
@@ -1703,6 +1725,31 @@
       const box = document.getElementById('tiBox').value;
       const pta = cat === 'Mobile Phone' ? document.getElementById('tiPta').value : '';
       const price = document.getElementById('tiPrice').value.trim();
+      try {
+        const _tiName = (document.getElementById('tiName')?.value || '').trim();
+        const _tiPhone = (document.getElementById('tiPhone')?.value || '').trim();
+        const _tiCity = (document.getElementById('tiCity')?.value || '').trim();
+        if (_tiName.length >= 2 && _tiPhone.length >= 7 && item.length >= 2) {
+          fetch(window.AG_CONFIG.SUPABASE_URL + '/rest/v1/trade_in_requests', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': window.AG_CONFIG.SUPABASE_PUBLISHABLE_KEY,
+              'Authorization': 'Bearer ' + window.AG_CONFIG.SUPABASE_PUBLISHABLE_KEY,
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({
+              customer_name: _tiName,
+              customer_phone: _tiPhone,
+              city: _tiCity || null,
+              device_model: `${cat}: ${item}`,
+              condition_note: `${cond} | ${box}${pta ? ' | ' + pta : ''}`,
+              expected_price: Number(String(price).replace(/[^\d.]/g, '')) || null,
+              want_exchange_for: tType
+            })
+          }).catch(() => {});
+        }
+      } catch (err) {}
       const name = document.getElementById('tiName').value.trim();
       const city = document.getElementById('tiCity').value.trim();
       const notes = document.getElementById('tiNotes').value.trim();
