@@ -1041,6 +1041,103 @@
 
   <div id="printArea" class="hidden"></div>
 
+  <!-- Idle Auto-Lock Overlay (Wave V) -->
+  <div id="idleLockOverlay" class="hidden fixed inset-0 z-[100] bg-gray-900/95 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 max-w-sm w-full text-center space-y-4">
+      <div class="text-base font-extrabold text-gray-900">Admin Session Locked</div>
+      <p class="text-xs text-gray-600">Locked for shared-PC security after inactivity or manual lock. Confirm to resume.</p>
+      <div class="flex gap-2 justify-center">
+        <button id="unlockScreenBtn" type="button" class="btn-primary px-5 py-2 rounded-lg text-xs font-semibold">Resume Session</button>
+        <button id="lockSignOutBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-semibold hover:bg-gray-50">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Command Search Modal (Wave R: Ctrl+K) -->
+  <div id="cmdPaletteModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-start justify-center pt-16 p-3">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl overflow-hidden">
+      <div class="p-3 border-b border-gray-100 flex items-center gap-2">
+        <input id="cmdSearchInput" type="search" placeholder="Search orders, customers, phones, products, or actions..." autocomplete="off" class="flex-1 text-sm px-2 py-1.5 focus:outline-none" />
+        <button id="closeCmdBtn" type="button" class="text-[11px] font-semibold px-2 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50">Esc</button>
+      </div>
+      <div id="cmdResults" class="max-h-80 overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Walk-In POS Modal (Wave F) -->
+  <div id="posModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <h3 class="text-sm font-bold text-gray-900">Walk-In Counter Sale (POS)</h3>
+          <p class="text-[11px] text-gray-500">Quick showroom Cash or Installment sale with instant receipt.</p>
+        </div>
+        <button id="closePosModalBtn" type="button" class="px-2.5 py-1 text-xs font-semibold border border-gray-200 rounded-lg hover:bg-gray-50">Close</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Select Product</label>
+          <select id="posProduct" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Sale Type / Tenure</label>
+            <select id="posTenure" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white">
+              <option value="0">Cash Sale (Full Payment)</option>
+              <option value="3">3 Months Installment</option>
+              <option value="6" selected>6 Months Installment</option>
+              <option value="9">9 Months Installment</option>
+              <option value="12">12 Months Installment</option>
+              <option value="18">18 Months Installment</option>
+              <option value="24">24 Months Installment</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Advance / Paid Now (Rs.)</label>
+            <input id="posAdvance" type="number" min="0" placeholder="Auto" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+        </div>
+        <div id="posSummaryBox" class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Customer Name</label>
+            <input id="posCustName" type="text" placeholder="Full name" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Phone Number</label>
+            <input id="posCustPhone" type="tel" placeholder="03XX-XXXXXXX" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">City</label>
+            <input id="posCustCity" type="text" value="Chowk Azam" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Branch</label>
+            <select id="posBranch" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white">
+              <option value="Chowk Azam Main">Chowk Azam Main</option>
+              <option value="Layyah Branch">Layyah Branch</option>
+              <option value="Walk-In Counter">Walk-In Counter</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Address / Notes</label>
+            <input id="posAddress" type="text" placeholder="Street / area (optional)" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">IMEI / Serial # (optional)</label>
+            <input id="posImei" type="text" placeholder="e.g. 356938..." class="w-full px-3 py-2 border border-gray-200 rounded-lg font-mono" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+          <button id="cancelPosBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50">Cancel</button>
+          <button id="submitPosBtn" type="button" class="btn-primary px-5 py-2 rounded-lg font-semibold">Save Sale &amp; Print Receipt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
   (function () {
     const AG = window.AG;
@@ -3301,7 +3398,6 @@
       });
     });
 
-  })();
 
     async function loadWaitlistQueue() {
       const box = document.getElementById('waitlistQueueBody');
@@ -4593,7 +4689,7 @@
       const pendingProofs = proofs.filter((p) => String(p.status || '').toLowerCase() === 'pending').length;
       const lowStock = prods.filter((p) => p.active !== false && Number(p.stock_qty ?? p.stock ?? 0) <= 3).length;
 
-      dueEl.textContent = dueTodayCount + ' (' + (typeof AG !== 'undefined' && AG.fmtPKR ? AG.fmtPKR(dueTodayAmt) : 'Rs. ' + Math.round(dueTodayAmt).toLocaleString()) + ')';
+      dueEl.textContent = dueTodayCount + ' (' + (typeof AG !== 'undefined' && AG.fmtPkr ? AG.fmtPkr(dueTodayAmt) : 'Rs. ' + Math.round(dueTodayAmt).toLocaleString()) + ')';
       ovEl.textContent = String(overdue7Count);
       pendEl.textContent = pendingKyc + ' KYC | ' + pendingProofs + ' Proofs';
       lowEl.textContent = String(lowStock);
@@ -4812,103 +4908,8 @@
 
     setTimeout(renderTeamTable, 1600);
     setTimeout(renderTeamTable, 3800);
+  })();
   </script>
 
-  <!-- Idle Auto-Lock Overlay (Wave V) -->
-  <div id="idleLockOverlay" class="hidden fixed inset-0 z-[100] bg-gray-900/95 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-gray-200 p-6 max-w-sm w-full text-center space-y-4">
-      <div class="text-base font-extrabold text-gray-900">Admin Session Locked</div>
-      <p class="text-xs text-gray-600">Locked for shared-PC security after inactivity or manual lock. Confirm to resume.</p>
-      <div class="flex gap-2 justify-center">
-        <button id="unlockScreenBtn" type="button" class="btn-primary px-5 py-2 rounded-lg text-xs font-semibold">Resume Session</button>
-        <button id="lockSignOutBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-semibold hover:bg-gray-50">Sign Out</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Global Command Search Modal (Wave R: Ctrl+K) -->
-  <div id="cmdPaletteModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-start justify-center pt-16 p-3">
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl overflow-hidden">
-      <div class="p-3 border-b border-gray-100 flex items-center gap-2">
-        <input id="cmdSearchInput" type="search" placeholder="Search orders, customers, phones, products, or actions..." autocomplete="off" class="flex-1 text-sm px-2 py-1.5 focus:outline-none" />
-        <button id="closeCmdBtn" type="button" class="text-[11px] font-semibold px-2 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50">Esc</button>
-      </div>
-      <div id="cmdResults" class="max-h-80 overflow-y-auto p-2 space-y-1 text-xs"></div>
-    </div>
-  </div>
-
-  <!-- Walk-In POS Modal (Wave F) -->
-  <div id="posModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-        <div>
-          <h3 class="text-sm font-bold text-gray-900">Walk-In Counter Sale (POS)</h3>
-          <p class="text-[11px] text-gray-500">Quick showroom Cash or Installment sale with instant receipt.</p>
-        </div>
-        <button id="closePosModalBtn" type="button" class="px-2.5 py-1 text-xs font-semibold border border-gray-200 rounded-lg hover:bg-gray-50">Close</button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-gray-700 mb-1">Select Product</label>
-          <select id="posProduct" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"></select>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Sale Type / Tenure</label>
-            <select id="posTenure" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white">
-              <option value="0">Cash Sale (Full Payment)</option>
-              <option value="3">3 Months Installment</option>
-              <option value="6" selected>6 Months Installment</option>
-              <option value="9">9 Months Installment</option>
-              <option value="12">12 Months Installment</option>
-              <option value="18">18 Months Installment</option>
-              <option value="24">24 Months Installment</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Advance / Paid Now (Rs.)</label>
-            <input id="posAdvance" type="number" min="0" placeholder="Auto" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
-          </div>
-        </div>
-        <div id="posSummaryBox" class="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Customer Name</label>
-            <input id="posCustName" type="text" placeholder="Full name" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Phone Number</label>
-            <input id="posCustPhone" type="tel" placeholder="03XX-XXXXXXX" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">City</label>
-            <input id="posCustCity" type="text" value="Chowk Azam" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Branch</label>
-            <select id="posBranch" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white">
-              <option value="Chowk Azam Main">Chowk Azam Main</option>
-              <option value="Layyah Branch">Layyah Branch</option>
-              <option value="Walk-In Counter">Walk-In Counter</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Address / Notes</label>
-            <input id="posAddress" type="text" placeholder="Street / area (optional)" class="w-full px-3 py-2 border border-gray-200 rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">IMEI / Serial # (optional)</label>
-            <input id="posImei" type="text" placeholder="e.g. 356938..." class="w-full px-3 py-2 border border-gray-200 rounded-lg font-mono" />
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
-          <button id="cancelPosBtn" type="button" class="px-4 py-2 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50">Cancel</button>
-          <button id="submitPosBtn" type="button" class="btn-primary px-5 py-2 rounded-lg font-semibold">Save Sale &amp; Print Receipt</button>
-        </div>
-      </div>
-    </div>
-  </div>
 </body>
 </html>
