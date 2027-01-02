@@ -482,7 +482,7 @@
         </div>
         <table class="w-full text-xs text-left">
           <thead class="bg-gray-50 text-gray-600">
-            <tr><th class="p-2.5">Name</th><th class="p-2.5">Email</th><th class="p-2.5">Phone</th><th class="p-2.5">KYC Status</th><th class="p-2.5">Orders</th><th class="p-2.5">Remaining Balance</th></tr>
+            <tr><th class="p-2.5">Name</th><th class="p-2.5">Email</th><th class="p-2.5">Phone</th><th class="p-2.5">KYC Status</th><th class="p-2.5">Orders</th><th class="p-2.5">Remaining Balance</th><th class="p-2.5 text-right">Action</th></tr>
           </thead>
           <tbody id="customersTableBody" class="divide-y divide-gray-100"></tbody>
         </table>
@@ -1849,10 +1849,11 @@
           <td class="p-2.5">${AG.esc(k.city)}</td>
           <td class="p-2.5">${AG.fmtPkr(k.monthly_income)}</td>
           <td class="p-2.5">${AG.statusBadge(k.status)}</td>
-          <td class="p-2.5 text-right"><button type="button" data-kyc="${AG.esc(k.id)}" class="text-accent font-semibold hover:underline">Review</button></td>
+          <td class="p-2.5 text-right whitespace-nowrap"><button type="button" data-kyc="${AG.esc(k.id)}" class="text-accent font-semibold hover:underline">Review</button>${currentRole === 'admin' ? ` <button type="button" data-kyc-del="${AG.esc(k.id)}" class="ml-2 text-red-600 font-semibold hover:underline">Delete</button>` : ''}</td>
         </tr>
       `).join('');
       body.querySelectorAll('[data-kyc]').forEach((b) => b.addEventListener('click', () => openKycModal(b.dataset.kyc)));
+      body.querySelectorAll('[data-kyc-del]').forEach((b) => b.addEventListener('click', () => ownerDeleteEntity('kyc', b.dataset.kyc_del || b.getAttribute('data-kyc-del'))));
     }
 
     async function openKycModal(id) {
@@ -2036,10 +2037,11 @@
           <td class="p-2.5 font-semibold">${AG.fmtPkr(o.advance_amount)}</td>
           <td class="p-2.5 font-semibold text-accent">${AG.fmtPkr(o.monthly_amount)}</td>
           <td class="p-2.5">${AG.statusBadge(o.status)}</td>
-          <td class="p-2.5 text-right"><button type="button" data-oid="${AG.esc(o.id)}" class="text-accent font-semibold hover:underline">Manage</button></td>
+          <td class="p-2.5 text-right whitespace-nowrap"><button type="button" data-oid="${AG.esc(o.id)}" class="text-accent font-semibold hover:underline">Manage</button>${currentRole === 'admin' ? ` <button type="button" data-ord-del="${AG.esc(o.id)}" class="ml-2 text-red-600 font-semibold hover:underline">Delete</button>` : ''}</td>
         </tr>`;
       }).join('');
       body.querySelectorAll('[data-oid]').forEach((b) => b.addEventListener('click', () => openOrderModal(b.dataset.oid)));
+      body.querySelectorAll('[data-ord-del]').forEach((b) => b.addEventListener('click', () => ownerDeleteEntity('order', b.getAttribute('data-ord-del'))));
     }
 
     function openOrderModal(id) {
@@ -2484,10 +2486,10 @@
 
     function renderCustomersTable() {
       const body = document.getElementById('customersTableBody');
-      if (!allProfiles.length) { body.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No customers yet.</td></tr>'; return; }
+      if (!allProfiles.length) { body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">No customers yet.</td></tr>'; return; }
       const cq = ((document.getElementById('custSearchInput') || {}).value || '').trim().toLowerCase();
       const cFiltered = allProfiles.filter((u) => !cq || `${u.full_name || ''} ${u.email || ''} ${u.phone || ''}`.toLowerCase().includes(cq));
-      if (!cFiltered.length) { body.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">No matching customers.</td></tr>'; return; }
+      if (!cFiltered.length) { body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">No matching customers.</td></tr>'; return; }
       body.innerHTML = cFiltered.map((u) => {
         const k = allKyc.find((x) => x.user_id === u.id);
         const uOrders = allOrders.filter((o) => o.user_id === u.id);
@@ -2499,10 +2501,14 @@
           <td class="p-2.5">${k ? AG.statusBadge(k.status) : '<span class="badge badge-neutral">none</span>'}</td>
           <td class="p-2.5">${uOrders.length}</td>
           <td class="p-2.5 font-semibold">${AG.fmtPkr(unpaidSum)}</td>
+          <td class="p-2.5 text-right whitespace-nowrap"><button type="button" data-cview="${AG.esc(u.id)}" class="text-accent font-semibold hover:underline">View</button>${(currentRole === 'admin' && u.role !== 'admin') ? ` <button type="button" data-cust-del="${AG.esc(u.id)}" class="ml-2 text-red-600 font-semibold hover:underline">Delete</button>` : ''}</td>
         </tr>`;
       }).join('');
       body.querySelectorAll('[data-cview]').forEach((btn) => {
         btn.addEventListener('click', () => openCustomerDetail(btn.dataset.cview));
+      });
+      body.querySelectorAll('[data-cust-del]').forEach((btn) => {
+        btn.addEventListener('click', () => ownerDeleteEntity('customer', btn.getAttribute('data-cust-del')));
       });
     }
     function openCustomerDetail(uid) {
@@ -4905,6 +4911,83 @@
       if (!email) { AG.toast('Enter an email to revoke.', 'error'); return; }
       revokeTeamUser(email);
     });
+
+
+    // === PART 24: Safe Owner-Only Real-Time Delete (KYC / Order / Customer) ===
+    async function ownerDeleteEntity(type, id) {
+      if (currentRole !== 'admin') {
+        AG.toast('Only Owner/Admin can delete records.', 'error');
+        return;
+      }
+      if (!id) return;
+      let label = id;
+      let extraWarning = '';
+      if (type === 'kyc') {
+        const k = allKyc.find((x) => String(x.id) === String(id));
+        label = k ? (k.full_name || k.phone || id) : id;
+        extraWarning = 'KYC application record';
+      } else if (type === 'order') {
+        const o = allOrders.find((x) => String(x.id) === String(id));
+        label = o ? ((o.customer_name || o.customer_phone || id) + ' (' + AG.fmtPkr(o.monthly_amount || 0) + '/mo)') : id;
+        extraWarning = 'order, its installment schedule, payment proofs, and notes';
+      } else if (type === 'customer') {
+        const u = allProfiles.find((x) => String(x.id) === String(id));
+        if (u && u.role === 'admin') {
+          AG.toast('Cannot delete an Owner/Admin profile.', 'error');
+          return;
+        }
+        label = u ? (u.full_name || u.email || id) : id;
+        extraWarning = 'customer profile AND all linked KYC, orders, schedules, and proofs';
+      } else {
+        return;
+      }
+
+      const typed = window.prompt(
+        'OWNER SAFETY CHECK\n\nYou are about to permanently delete this ' + extraWarning + ':\n' +
+        '-> ' + label + '\n\n' +
+        'An audit entry will be saved in admin_audit_logs first.\n' +
+        'Type DELETE (all caps) to confirm:'
+      );
+      if (typed !== 'DELETE') {
+        if (typed !== null) AG.toast('Cancelled: you must type DELETE exactly.', 'info');
+        return;
+      }
+
+      try {
+        const { data: res, error } = await sb.rpc('owner_delete_record', {
+          p_type: type,
+          p_id: String(id),
+          p_reason: 'Owner manual delete from Admin Console'
+        });
+        if (error) throw error;
+        if (res && res.ok === false) {
+          AG.toast(res.error || 'Record not found.', 'error');
+          return;
+        }
+
+        // Update UI live immediately
+        if (type === 'kyc') {
+          allKyc = allKyc.filter((x) => String(x.id) !== String(id));
+        } else if (type === 'order') {
+          allOrders = allOrders.filter((x) => String(x.id) !== String(id));
+          allSchedules = allSchedules.filter((s) => String(s.order_id) !== String(id));
+        } else if (type === 'customer') {
+          const ordIds = new Set(allOrders.filter((o) => String(o.user_id) === String(id)).map((o) => String(o.id)));
+          allProfiles = allProfiles.filter((u) => String(u.id) !== String(id));
+          allKyc = allKyc.filter((x) => String(x.user_id) !== String(id));
+          allOrders = allOrders.filter((o) => String(o.user_id) !== String(id));
+          allSchedules = allSchedules.filter((s) => String(s.user_id) !== String(id) && !ordIds.has(String(s.order_id)));
+        }
+
+        if (typeof renderKycTable === 'function') renderKycTable();
+        if (typeof renderOrdersTable === 'function') renderOrdersTable();
+        if (typeof renderCustomersTable === 'function') renderCustomersTable();
+        if (typeof loadAll === 'function') await loadAll();
+        AG.toast(type.toUpperCase() + ' deleted & logged in audit logs: ' + label, 'success');
+      } catch (err) {
+        AG.toast((err && err.message) ? err.message : 'Delete failed. Run supabase_part24_owner_delete.sql in Supabase first.', 'error');
+      }
+    }
 
     setTimeout(renderTeamTable, 1600);
     setTimeout(renderTeamTable, 3800);
